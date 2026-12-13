@@ -16,7 +16,7 @@ class ContractPackagingTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.output = self.root / "out"
-        self.script = self.root / "scripts" / "package-remote-domain-contract.sh"
+        self.script = self.root / "scripts" / "package-contract.sh"
         self.script.parent.mkdir()
         shutil.copy2(Path(__file__).with_name(self.script.name), self.script)
 

@@ -15,10 +15,11 @@ individual deployments determine which routes their gateway exposes.
 
 Supporting SDKs generate the Experiment entry point and evaluation APIs;
 including other public API documents does not expand their operation surface.
-- Prepared shared contract version: `1.2.5` (publication pending). Both bundles
-  share the repository-root `VERSION` and ship together in one release. The
-  latest published version is `1.2.4`, tag `v1.2.4`.
-- Release asset: `platform-api.zip`, containing top-level `platform-api/`.
+
+The `platform-api.zip` archive contains a top-level `platform-api/` directory.
+Read its `VERSION` file to identify the shared release. Both bundles ship
+together. Verify the ZIP against the matching SHA-256 file on the
+[contract release page](https://github.com/astraform/contracts/releases).
 
 Partner applications and authorized operators call these Astraform-hosted APIs.
 Astraform calls partner-hosted providers through the separate `remote-domain.v1`

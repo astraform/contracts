@@ -5,7 +5,7 @@ bundles share the repository-root release version and ship together. Protocol,
 native profile, platform application and Java/Python SDK versions remain separate.
 Unreleased changes are not a published contract dependency.
 
-## [1.2.5](docs/releases/v1.2.5.md) — Unreleased
+## [1.2.5](docs/releases/v1.2.5.md) — Published
 
 - Clarified platform API descriptions without changing the wire format.
 - Contract archives include only the files matched by `partnerContents` in each
@@ -45,7 +45,7 @@ Unreleased changes are not a published contract dependency.
 
 ## [1.2.3](docs/releases/v1.2.3.md) — Published
 
-Published as [`v1.2.3`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.3)
+Published as [`v1.2.3`](https://github.com/astraform/contracts/releases/tag/v1.2.3)
 with both contract ZIP assets and their SHA-256 checksums.
 
 ### Added
@@ -86,7 +86,7 @@ with both contract ZIP assets and their SHA-256 checksums.
 
 ## [1.2.2](docs/releases/v1.2.2.md) — Published 2026-10-18
 
-Published as [`v1.2.2`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.2)
+Published as [`v1.2.2`](https://github.com/astraform/contracts/releases/tag/v1.2.2)
 with both contract ZIP assets and their SHA-256 checksums.
 
 ### Added
@@ -136,7 +136,7 @@ with both contract ZIP assets and their SHA-256 checksums.
 
 ## [1.2.1](docs/releases/v1.2.1.md) — Published 2026-10-14
 
-Published as [`v1.2.1`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.1)
+Published as [`v1.2.1`](https://github.com/astraform/contracts/releases/tag/v1.2.1)
 with both contract ZIP assets and their SHA-256 checksums.
 
 - Packages the existing optional non-null `requireCustomerFinish` Boolean without
@@ -150,7 +150,7 @@ with both contract ZIP assets and their SHA-256 checksums.
 
 ## [1.2.0](docs/releases/v1.2.0.md) — Published 2026-10-06
 
-Published as [`v1.2.0`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.0)
+Published as [`v1.2.0`](https://github.com/astraform/contracts/releases/tag/v1.2.0)
 with both contract ZIP assets and their SHA-256 checksums.
 
 - Adds the canonical public platform API bundle alongside the provider contract,
@@ -202,7 +202,7 @@ The new OpenAPI tool descriptor closes extra properties to match the existing
 JSON Schema restriction.
 
 Published as `remote-domain-v1.1.0`, preserving the existing 1.0.4 release.
-See [the published 1.1.0 release notes](https://github.com/astraform/remote-domain-contracts/releases/tag/remote-domain-v1.1.0)
+See [the published 1.1.0 release notes](https://github.com/astraform/contracts/releases/tag/remote-domain-v1.1.0)
 for scope and upgrade instructions.
 
 ## [1.0.4](docs/releases/v1.0.4.md) — 2026-07-24
@@ -210,7 +210,7 @@ for scope and upgrade instructions.
 Published baseline preceding 1.1.0. Earlier releases retain
 their original GitHub release history.
 
-- [Published 1.0.4 release](https://github.com/astraform/remote-domain-contracts/releases/tag/remote-domain-v1.0.4)
+- [Published 1.0.4 release](https://github.com/astraform/contracts/releases/tag/remote-domain-v1.0.4)
 - Earlier provider releases include [1.0.3](docs/releases/v1.0.3.md),
   [1.0.2](docs/releases/v1.0.2.md), [1.0.1](docs/releases/v1.0.1.md)
   and [1.0.0](docs/releases/v1.0.0.md).

@@ -10,7 +10,7 @@ fi
 case "$bundle" in
   remote-domain) source_path="remote-domain/v1"; bundle_id="remote-domain.v1"; output_name="remote-domain-contract" ;;
   platform-api) source_path="platform-api/v1"; bundle_id="platform-api"; output_name="platform-api-contract" ;;
-  *) echo "Usage: scripts/package-remote-domain-contract.sh [--bundle remote-domain|platform-api] [output-directory]" >&2; exit 2 ;;
+  *) echo "Usage: scripts/package-contract.sh [--bundle remote-domain|platform-api] [output-directory]" >&2; exit 2 ;;
 esac
 if [ "$#" -gt 1 ]; then
   echo "Expected at most one output directory" >&2

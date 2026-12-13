@@ -73,7 +73,7 @@ must cover the complete `outcomeScorecards` catalog exactly once:
 From the repository root:
 
 ```sh
-scripts/package-remote-domain-contract.sh
+scripts/package-contract.sh
 ```
 
 The script writes `build/remote-domain-contract/remote-domain.v1/` and
@@ -83,11 +83,11 @@ The script writes `build/remote-domain-contract/remote-domain.v1/` and
 
 - `remote-domain.v1` is the protocol identifier and compatibility boundary.
 - The repository-root `VERSION` owns the shared public-contract release version.
-  This bundle's `VERSION`, `manifest.json` and OpenAPI `info.version` mirror it
-  (`1.2.5` in these prepared, unreleased sources). Both provider and platform API
-  bundles share that source version. The latest published release is `v1.2.4`.
-  Its archives and all earlier releases remain immutable. Local packaging is not publication. Protocol and SDK versions stay
-  separate.
+  Read this bundle's `VERSION` file for the version shared with the platform
+  API bundle. The manifest and OpenAPI `info.version` carry the same value.
+  Verify `remote-domain.v1.zip` against its SHA-256 file on the
+  [contract release page](https://github.com/astraform/contracts/releases).
+  The protocol and SDKs have independent versions.
 - Breaking protocol changes require `remote-domain.v2`.
 - Additive optional fields may stay in `remote-domain.v1` when old clients can ignore them safely.
 

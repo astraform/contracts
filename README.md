@@ -4,7 +4,7 @@ Canonical public API definitions for partner services, SDK generation and the
 Astraform platform. Implementation code stays in the platform and SDK
 repositories. The provider protocol is `remote-domain.v1`; platform APIs form a separate bundle.
 
-## Prepared 1.2.5
+## Published 1.2.5
 
 This revision clarifies API descriptions and limits each archive to the files
 declared by its manifest. It preserves the request and response formats from
@@ -13,14 +13,14 @@ declared by its manifest. It preserves the request and response formats from
 
 ## Published 1.2.4
 
-[Contract 1.2.4](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.4)
+[Contract 1.2.4](https://github.com/astraform/contracts/releases/tag/v1.2.4)
 documents bounded Experiment JSON and evidence admission, including typed
 `400`, `413` and `415` errors. Use a platform release that supports these controls.
 See the [admission guide](platform-api/v1/README.md#experiment-admission-errors-124).
 
 ## Published 1.2.3
 
-Shared [contract 1.2.3](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.3)
+Shared [contract 1.2.3](https://github.com/astraform/contracts/releases/tag/v1.2.3)
 includes owner-scoped connection registration, discovery, approval and activation,
 plus opt-in Agent Journey `connectionSelection: REGISTERED`. Approved active
 revisions can be selected without restarting Runtime; accepted runs retain their
@@ -42,10 +42,10 @@ local rebuild is not a replacement for any published assets.
 
 ## Contract bundles
 
-| Bundle | Purpose | Prepared shared version |
+| Bundle | Purpose | Shared version |
 | --- | --- | --- |
-| `remote-domain/v1/` | Astraform Runtime calls partner-hosted domain services | `1.2.5` (publication pending) |
-| `platform-api/v1/` | Partner applications and authorized operators call Astraform-hosted APIs | `1.2.5` (publication pending) |
+| `remote-domain/v1/` | Astraform Runtime calls partner-hosted domain services | `1.2.5` |
+| `platform-api/v1/` | Partner applications and authorized operators call Astraform-hosted APIs | `1.2.5` |
 
 The repository-root `VERSION` owns one release version for both bundles. Each
 bundle's `VERSION`, manifest and OpenAPI `info.version` must match it. One GitHub
@@ -53,9 +53,9 @@ release publishes both ZIP assets and their SHA-256 checksums together. Separate
 archives preserve existing SDK and platform dependency paths; they are not
 separate releases. SDK package and protocol versions remain separate.
 
-The latest published shared release is
-[`v1.2.4`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.4).
-Its archives and checksums, and all earlier releases, remain immutable.
+Download [both 1.2.5 archives and their SHA-256 checksums](https://github.com/astraform/contracts/releases/tag/v1.2.5).
+The guides inside those ZIPs still describe publication as pending. Use the
+release tag and each archive's `VERSION` file to identify the bundle.
 
 The provider bundle contains its OpenAPI, JSON schemas, protocol documentation
 and sample payloads. The platform bundle contains:
@@ -84,8 +84,8 @@ Use Python 3.12 or newer:
 
 ```bash
 scripts/verify-all.sh
-scripts/package-remote-domain-contract.sh
-scripts/package-remote-domain-contract.sh --bundle platform-api
+scripts/package-contract.sh
+scripts/package-contract.sh --bundle platform-api
 ```
 
 The verifier creates an isolated `.venv/` using `requirements-verify.txt`. It

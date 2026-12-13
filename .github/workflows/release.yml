@@ -105,8 +105,8 @@ jobs:
 
       - name: Package both public contracts
         run: |
-          scripts/package-remote-domain-contract.sh
-          scripts/package-remote-domain-contract.sh --bundle platform-api
+          scripts/package-contract.sh
+          scripts/package-contract.sh --bundle platform-api
 
       - name: Generate checksums
         run: |
