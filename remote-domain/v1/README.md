@@ -1,11 +1,8 @@
 # Domain provider contract (`remote-domain.v1`)
 
-This directory is the source of the partner-facing `remote-domain.v1` handoff.
-Astraform Runtime calls these HTTP/JSON endpoints on the partner-hosted domain
-provider service. The partner implements the lifecycle through its Java/Python
-provider SDK. Partner applications and authorized deployment operators call the
-separate Astraform-hosted APIs defined in the `platform-api.zip` bundle.
-This bundle defines the wire contract, not the platform implementation.
+Astraform calls these HTTP/JSON endpoints on your domain service. Use the
+Java or Python provider SDK to implement the [provider lifecycle](docs/remote-domain-protocol-v1.md).
+For applications that call Astraform, use the separate `platform-api.zip` bundle.
 
 ## What Partners Receive
 
@@ -34,18 +31,14 @@ bounded labels and formats. See [Captured result presentation v1](docs/result-pr
 and its reusable JSON Schema. Annotations travel with the original receipt;
 they do not introduce executable UI or alter business values.
 
-## Code Generation Direction
+## Generate provider models
 
-Astraform should not let Java become the real contract by accident. The schema
-source in this bundle is the cross-language source of truth.
+Use the bundled schemas to generate compatible request and response models.
+Implement your business rules in the provider.
 
 - Java: use `openapi-generator-maven-plugin` for OpenAPI model generation.
 - Python: use `datamodel-code-generator` to generate Pydantic v2 models from
   OpenAPI/JSON Schema.
-- SDKs may add builders, adapters, and conformance helpers around
-  generated models.
-- Contract generation must not generate domain business behavior, CEL execution,
-  scorecard execution, Spring/FastAPI adapters, or private platform internals.
 
 ## Policy Wind Tunnel Scorecard Roles
 
@@ -68,9 +61,9 @@ must cover the complete `outcomeScorecards` catalog exactly once:
   exactly JSON-equivalent to one member of the plural catalog. A
   singular-only catalog is invalid.
 
-## Build The Handoff Artifact
+## Build from source
 
-From the repository root:
+Run this command from the root of the [contracts repository](https://github.com/astraform/contracts).
 
 ```sh
 scripts/package-contract.sh
@@ -82,8 +75,7 @@ The script writes `build/remote-domain-contract/remote-domain.v1/` and
 ## Versioning Rules
 
 - `remote-domain.v1` is the protocol identifier and compatibility boundary.
-- The repository-root `VERSION` owns the shared public-contract release version.
-  Read this bundle's `VERSION` file for the version shared with the platform
+- Read this bundle's `VERSION` file for the version shared with the platform
   API bundle. The manifest and OpenAPI `info.version` carry the same value.
   Verify `remote-domain.v1.zip` against its SHA-256 file on the
   [contract release page](https://github.com/astraform/contracts/releases).
@@ -105,11 +97,7 @@ not activate a provider or grant customer tools. See the platform bundle's
 `README.md` for preapproved destinations, exact revision selection, retirement
 and revocation.
 
-## Partner Handoff
-
-Give partner engineering teams the generated `remote-domain.v1.zip`. They should
-not need to browse this repository to understand the protocol, validate payloads,
-or implement the lifecycle endpoints.
+## Choose a native simulation profile
 
 - [Native pure state transformation profile](profiles/native-state-transform/README.md):
   introduced in bundle 1.1.0 for opt-in preparation, bounded domain windows and

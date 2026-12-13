@@ -1,10 +1,9 @@
 openapi: 3.0.3
 info:
   title: Remote Domain Protocol API
-  version: 1.2.5
+  version: 1.2.6
   description: >
     Versioned HTTP/JSON contract for synchronous out-of-process domain services.
-    This spec publishes the v1 wire contract for remote domains owned by issue #231.
 servers:
   - url: http://localhost:8090
     description: Example remote domain endpoint
@@ -541,7 +540,7 @@ components:
               type: array
               description: >
                 Optional persona-mountable tool declarations implemented by this remote domain.
-                The host exposes these as local callbacks and routes calls over execute-work.
+                The host sends tool calls through execute-work as TOOL_CALL work items.
               items:
                 $ref: '#/components/schemas/RemoteDomainToolDescriptor'
         uiProfile:

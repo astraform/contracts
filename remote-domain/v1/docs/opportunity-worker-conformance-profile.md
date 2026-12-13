@@ -44,9 +44,8 @@ to platform configuration and an explicit conformance report.
 Opportunity-worker `toolEffects` keys and `toolProbes[].toolName` values use the
 ASCII grammar `[A-Za-z][A-Za-z0-9_.:-]{0,127}`. Baseline v1 tool names remain
 unchanged, but a tool outside this grammar is not eligible for the worker
-profile. This restriction keeps the classification projection identical under
-RFC 8785, Java, Python, and the isolated release signer; Unicode property-name
-ordering must never be approximated by a language-native map sort.
+profile. Use RFC 8785 property ordering when canonicalizing the classification.
+The default ordering of a language's map type may differ.
 
 ## Signed Attestation Binding
 
@@ -61,13 +60,12 @@ envelope containing an in-toto Statement v1. Its predicate binds:
 - `conformanceReportDigest` and the exact conformance harness name/version
 - the in-toto subject digest of the exact OCI provider image tested
 
-Protected OCI publication pipelines additionally bind
+For deployments that require OCI provenance, include both
 `conformanceHarnessImageDigest` and `buildProvenanceIndexDigest` in the signed
-predicate. The former must come from an independently allowlisted,
-digest-addressed conformance image; the latter identifies the BuildKit
-provenance index containing the exact platform subject. Local SDK signing can
-omit these deployment-specific fields, but the Astraform sample-image release
-environment requires both.
+predicate. The first identifies an independently allowlisted conformance
+image by digest. The second identifies the BuildKit provenance index
+containing the exact platform subject. Local SDK signing can omit these
+deployment-specific fields.
 
 The canonical report bound by `conformanceReportDigest` is not metadata-only.
 It records a top-level `PASSED` result, the baseline protocol lifecycle checks,
