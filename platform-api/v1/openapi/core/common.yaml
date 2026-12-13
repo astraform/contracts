@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Platform Common Schema
-  version: 1.2.4
+  version: 1.2.5
 paths: {}
 components:
   schemas:
@@ -106,7 +106,7 @@ components:
           minLength: 1
           maxLength: 128
           pattern: '^[a-z0-9][a-z0-9._-]{0,127}$'
-          description: Frozen selected run domain for a restricted deployment MCP binding. Omitted for unrestricted legacy grants; Runtime rechecks it against the deployment restriction before transport.
+          description: The selected run domain is fixed for a restricted MCP binding and checked against deployment restrictions before dispatch. Unrestricted legacy grants omit it.
         toolName: {type: string, pattern: '^[A-Za-z0-9_.-]{1,128}$'}
         descriptorDigest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
         inputSchemaDigest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
@@ -314,18 +314,18 @@ components:
           type: object
           additionalProperties: true
           description: >-
-            Initial customer behavioral memory. New MODEL roots validate it against the
-            host-frozen BehavioralStatePolicy before acceptance: at most 4096 compact JSON
-            UTF-8 bytes, with top-level platformConfig, interactionContext, transcript and
-            recalledMemory reserved. Arbitrary other behavioral and nested domain fields
-            are supported. The policy is not supplied through this request. Exact replay
-            uses the accepted root's saved policy, including its absence on older roots.
+            Initial customer behavioral memory. New MODEL launches accept at most
+            4096 UTF-8 bytes of compact JSON. The top-level names platformConfig,
+            interactionContext, transcript and recalledMemory are reserved. Other
+            behavioral fields and nested domain fields are allowed. The deployment
+            sets these rules. Replays retain the rules at acceptance, including
+            the absence of a policy on older launches.
         modelBindingKey:
           type: string
           pattern: '^[a-z0-9][a-z0-9._-]{0,127}$'
           description: >
-            Required for model execution. Selects a deployment-owned binding whose provider,
-            exact model, credentials, endpoint, and non-secret revision are fixed by Runtime.
+            Required for model execution. The deployment fixes the provider, exact model,
+            credentials, endpoint and non-secret revision for the selected binding.
             `deterministic-stub` is the built-in installation-verification binding.
         systemInstruction:
           type: string
@@ -336,8 +336,9 @@ components:
           type: string
           pattern: '^sha256:[0-9a-f]{64}$'
           description: >
-            Required for model execution. Raw UTF-8 SHA-256 identity of systemInstruction;
-            Runtime recomputes and verifies it before persisting or executing the definition.
+            Required for model execution. Supply the SHA-256 digest of the raw UTF-8
+            bytes of systemInstruction. The digest is verified before the definition
+            is saved or executed.
         targetAgentKey:
           type: string
           pattern: '^[a-z0-9][a-z0-9._-]{0,127}$'
@@ -349,38 +350,40 @@ components:
           enum: [RUNTIME, EXPERIMENT]
           default: RUNTIME
           description: >
-            Frozen admission owner. RUNTIME retains isolated continuation behavior.
-            EXPERIMENT records valid model proposals in result.proposedNextEvent without
-            directly scheduling children. Each customer decision replaces its previous
-            proposed self-scheduled action; null clears it. Experiment owns run admission.
+            Fixed at launch. RUNTIME allows the isolated event to continue directly.
+            With EXPERIMENT, a valid proposal appears in result.proposedNextEvent
+            and requires run-level acceptance before it can execute. Each customer
+            decision replaces the previous proposal. A null value clears it.
         participationPolicy:
           type: string
           enum: [THROUGH_HORIZON]
           description: >-
-            Optional frozen participation policy, independent of goal assessment. Requires an
-            EXPERIMENT-owned MODEL root and executionDeadlineEpochMs. FINISH ends the current
-            conversation while retaining eligibility for future configured observations and
-            decision opportunities through the logical horizon. Idle time requires no model
+            Optional participation policy fixed at launch, independent of goal assessment.
+            Requires an initial MODEL event with continuationAuthority EXPERIMENT and
+            executionDeadlineEpochMs. FINISH ends the current conversation. The customer
+            stays eligible for configured observations and decision opportunities through
+            the logical horizon. Idle time requires no model
             calls. Omission preserves the accepted legacy stopping behavior and replay identity.
         executionDeadlineEpochMs:
           type: integer
           format: int64
           minimum: 1
           description: >
-            Optional frozen operational deadline for EXPERIMENT-owned goal runs, in wall-clock
-            epoch milliseconds. It is unrelated to logical simulation time. Runtime permanently
-            fails customer work or unsent A2A intents with GOAL_DEADLINE_REACHED when it cannot
-            begin before the deadline, including accepted work deferred by unavailable bindings
-            or capacity. Already-started model calls retain their results and provider timeout;
-            sent or ambiguous partner effects retain their receipt-recovery deadlines. Exact
-            replay and subsequent inputs retain the original deadline; omission preserves legacy behavior.
+            Optional wall-clock deadline in epoch milliseconds for EXPERIMENT goal runs,
+            independent of logical simulation time. Customer work and unsent A2A requests
+            that cannot start before the deadline fail permanently with GOAL_DEADLINE_REACHED.
+            This includes accepted work waiting for a binding or capacity. Model calls already
+            in progress retain their results and provider timeout. Sent or uncertain partner
+            requests retain their receipt recovery deadlines. Exact replay and subsequent
+            inputs retain the original deadline. Omission preserves legacy behavior.
         domainToolGrants:
           type: array
           maxItems: 8
           description: >
-            Resolved immutable Catalog grants plus pinned descriptor/schema material. Nonempty grants
-            require an EXPERIMENT-owned MODEL customer and freeze customer-decision.v2. Empty/omitted
-            grants retain v1 behavior. Their exact content participates in the launch identity.
+            Approved Catalog grants with fixed descriptors and schemas. Nonempty grants
+            require a MODEL customer with continuationAuthority EXPERIMENT and select
+            customer-decision.v2 for the run. Empty or omitted grants retain v1 behavior.
+            Exact grant content forms part of the launch identity.
           items:
             oneOf:
               - $ref: '#/components/schemas/ResolvedDomainToolGrant'
@@ -389,11 +392,12 @@ components:
           type: array
           maxItems: 8
           description: >
-            Host-owned customer references, required for every distinct MCP grant binding and
-            forbidden for ungranted bindings. Binding keys must be unique. Frozen into platformConfig
-            and launch identity; omitted from the model prompt copy. Runtime uses these exact values
-            to verify the host-added astraformCustomerContexts field in actual partner requests.
-            Empty/omitted preserves existing roots without MCP grants.
+            Supply one host-owned customer reference for each granted MCP binding.
+            Duplicate and ungranted binding keys are invalid. These references form
+            part of the immutable launch identity and stay out of the model prompt.
+            The host-added astraformCustomerContexts field in partner requests must
+            match them exactly. Empty or omitted contexts preserve existing behavior
+            for launches without MCP grants.
           items:
             type: object
             additionalProperties: false
@@ -407,10 +411,10 @@ components:
           pattern: '^[a-z0-9][a-z0-9._-]{0,127}$'
           description: >
             Optional partner grant for MODEL customers with continuationAuthority EXPERIMENT.
-            Its binding revision and configuration identity are frozen into platformConfig.
-            An optional model response partnerRequest must name this target and contain its
-            actual nonblank instruction and object facts; it cannot coexist with nextEvent.
-            Runtime records the request unchanged; Experiment coordinates actual A2A execution.
+            The binding revision and configuration identity are fixed at launch.
+            If present, the model's partnerRequest must name this target and include a
+            nonblank instruction and an object for facts. It cannot coexist with nextEvent.
+            The original request is recorded unchanged. A2A execution is a separate step.
         expectedModelBindingRevision:
           type: string
           minLength: 1
@@ -440,7 +444,7 @@ components:
         catalogDefinitionDigest:
           type: string
           pattern: '^sha256:[0-9a-f]{64}$'
-          description: Optional digest asserted by the trusted launch coordinator and frozen into the run definition.
+          description: Optional digest asserted by the trusted launcher and fixed for the run.
         displayName:
           type: string
           minLength: 1
@@ -606,10 +610,10 @@ components:
           $ref: '#/components/schemas/SimulationAgentCursor'
         inputEvidence:
           description: >-
-            Admitted input retained for this AGENT_DECISION_REQUESTED event. This
-            additive member is returned only by the single-event resource, never
-            in paginated journey rows. Null for other event types; older Runtime
-            responses may omit it. Reading evidence does not execute the event.
+            Retained input for this AGENT_DECISION_REQUESTED event. Only the single-event
+            resource returns this field. Paginated journey rows omit it. Other event types
+            return null and older responses may omit it. Reading evidence does not execute
+            the event.
           oneOf:
             - $ref: '#/components/schemas/EventInputEvidence'
             - type: object
@@ -617,10 +621,10 @@ components:
               enum: [null]
         a2aInvocation:
           description: >-
-            Bounded evidence from the existing invocation owner for this event.
-            Returned only by this single-event resource, not the paginated journey.
-            Null for a non-A2A event; older responses may omit this additive member.
-            Availability is explicit for an A2A event with no retained invocation.
+            Bounded invocation evidence for this event. Only the single-event resource
+            returns this field. Paginated journey rows omit it. Non-A2A events return null
+            and older responses may omit it. An A2A event with no retained invocation
+            reports its availability explicitly.
             Reading evidence never sends a request or advances execution.
           oneOf:
             - $ref: '#/components/schemas/A2aInvocationEvidence'
@@ -632,17 +636,15 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Existing durable input admitted for one customer decision, including its
-        instruction, facts and any stored observation or preceding-event
-        attribution. All listed members are present. CAPTURED requires both
-        retained input and its source digest; UNAVAILABLE leaves content and
-        sourceDigest null. Missing evidence does not establish an empty input or
-        prove that no execution occurred. This is not the rendered model prompt,
-        retrieved memory, hidden reasoning or proof that the model received it.
-        The source admission bounds the canonical input to 1,000,000 Java string
-        characters; JSONB storage may reformat its textual representation.
-        Source business input is captured by the runtime; the
-        public Experiment projection applies its existing structured redaction.
+        Accepted input for one customer decision, including its instruction,
+        facts and any observation or preceding-event attribution. All listed
+        members are present. CAPTURED requires both the retained input and its
+        source digest. UNAVAILABLE leaves content and sourceDigest null. Missing
+        evidence does not establish empty input or rule out execution. The evidence
+        excludes the rendered prompt, retrieved memory and hidden reasoning. It
+        cannot prove what the model received. The canonical source input is limited
+        to 1,000,000 UTF-16 code units. The public representation applies structured
+        redaction and may format the JSON differently.
       required:
         - schemaVersion
         - availability
@@ -690,11 +692,10 @@ components:
           type: string
           enum: [SIMULATION_EVENT_PAYLOAD_SHA256]
           description: >-
-            SHA-256 of UTF-8 bytes from the existing event-input canonicalizer:
-            sorted object keys and normalized plain decimal/integer values before
-            JSONB storage. This is not RFC 8785 or a hash of the returned JSON
-            serialization. Preserve the stored source digest across rendering
-            and public redaction; do not recompute it from exported content.
+            SHA-256 of the original canonical input encoded as UTF-8, with sorted
+            object keys and normalized plain decimal and integer values. This format
+            differs from RFC 8785. Preserve the source digest across rendering and
+            public redaction. Never recompute it from returned JSON or exported content.
         sourceDigest:
           type: string
           nullable: true
@@ -711,21 +712,21 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Snapshot of existing A2A invocation ordinal 0, not a new execution state
-        machine or a complete remote Task history. All listed fields are present.
-        UNAVAILABLE preserves event/run/agent identity and leaves invocation fields
-        null; it does not prove no request was sent. CAPTURED includes the normalized
-        request and a receipt availability wrapper. INTENT means prepared;
-        IN_FLIGHT means send claimed before network I/O, not confirmed delivery;
-        PENDING means a known remote task remains pending; AMBIGUOUS preserves an
-        uncertain outcome. TERMINAL, INTERRUPTED or FAILED retains the observed
-        transport/task outcome without establishing the customer's goal. ABORTED
-        records an existing pre-dispatch rejection. Receipt consumption and product
-        run status are separate facts. This snapshot neither changes historical
-        records nor repairs unavailable content. Deployment endpoints, credentials,
-        AgentCards, configuration and raw transport exceptions are excluded. Stored
-        business request/receipt JSON remains captured source content;
-        the public Experiment projection applies its existing structured redaction.
+        Snapshot of A2A invocation ordinal 0. It leaves execution unchanged and
+        does not represent the complete remote Task history. All listed fields
+        are present. UNAVAILABLE preserves event, run and agent identity with
+        null invocation fields. A request may still have been sent. CAPTURED
+        includes the normalized request and receipt availability. INTENT means
+        prepared. IN_FLIGHT means a send was claimed before network I/O and
+        delivery remains unconfirmed. PENDING identifies a known pending remote
+        task. AMBIGUOUS indicates an uncertain outcome. TERMINAL, INTERRUPTED
+        and FAILED describe transport or task outcomes without establishing
+        customer goal achievement. ABORTED records rejection before dispatch.
+        Receipt consumption and run status are separate. Reading a snapshot
+        preserves historical records and gaps. Deployment endpoints, credentials,
+        AgentCards, configuration and raw transport exceptions are excluded.
+        The public representation applies structured redaction to captured
+        business request and receipt JSON.
       required:
         - schemaVersion
         - availability
@@ -823,15 +824,14 @@ components:
           type: string
           pattern: '^sha256:[a-f0-9]{64}$'
           description: >-
-            Digest of the stored normalized source JSON before Experiment's structured
-            redaction. It is not a hash of the original model intent, HTTP wire bytes,
-            redacted public content or the exported ZIP entry; export checksums remain
-            the authority for exported bytes.
+            Digest of the normalized source JSON before structured redaction.
+            The original model intent, HTTP wire bytes, redacted public content and
+            exported ZIP entry can all differ. Use the export checksums to verify
+            exported bytes.
         content:
           description: >-
-            Stored normalized outbound application JSON after host-owned context
-            injection, bounded to 524288 UTF-8 bytes by the existing invocation store.
-            This representation is not a byte-for-byte HTTP/A2A wire capture.
+            Normalized outbound application JSON after the host adds customer context,
+            limited to 524288 UTF-8 bytes. HTTP and A2A wire bytes can differ.
           allOf:
             - $ref: '#/components/schemas/A2aNormalizedApplicationRequest'
 
@@ -960,10 +960,10 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Stored normalized receipt profile produced by the existing A2A executor.
-        Partner message/task kinds retain extracted text and available identities;
-        protocolError retains a safe transport/protocol diagnostic, never a partner
-        utterance. Missing optional fields were not present in the source response.
+        Normalized A2A receipt. Partner message and task kinds retain extracted text
+        and available identities. protocolError contains a safe transport or protocol
+        diagnostic and must never be treated as a partner utterance. Missing optional
+        fields were absent from the source response.
       required: [schemaVersion, kind]
       not:
         properties:

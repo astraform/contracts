@@ -15,27 +15,25 @@ individual deployments determine which routes their gateway exposes.
 
 Supporting SDKs generate the Experiment entry point and evaluation APIs;
 including other public API documents does not expand their operation surface.
-- Prepared shared contract version: `1.2.4` (publication pending). Both bundles
+- Prepared shared contract version: `1.2.5` (publication pending). Both bundles
   share the repository-root `VERSION` and ship together in one release. The
-  latest published version remains `1.2.3`, tag `v1.2.3`.
+  latest published version is `1.2.4`, tag `v1.2.4`.
 - Release asset: `platform-api.zip`, containing top-level `platform-api/`.
 
-This bundle contains API definitions, not platform implementation or deployment
-credentials. Partner applications and authorized operators call these
-Astraform-hosted APIs. Astraform Runtime calls partner-hosted provider endpoints
-through the separate `remote-domain.v1` protocol. Internal runtime endpoints and
-their authentication scheme are not included. The runtime and public API use the
-same shared payload definitions;
-OpenAPI generators consume the entry point and its relative schema references.
+Partner applications and authorized operators call these Astraform-hosted APIs.
+Astraform calls partner-hosted providers through the separate `remote-domain.v1`
+protocol. When generating a client, keep the entry point and its relative schema
+references together.
 
-The platform repository and both language SDKs consume the same checksum-pinned
-release. Edit these canonical files here and publish a new immutable contract
-version before updating consumers. The published `v1.2.3` asset is the normal
-build input; explicit local ZIP builds are for development only.
+The platform, Java SDK and Python SDK each pin a published API bundle. Check
+`contracts/platform-api.lock.json` in the repository you are building for its
+release tag and SHA-256 checksum. The versions can differ across repositories.
+When upgrading, verify the published archive before updating the pin. Use an
+explicitly selected local ZIP only for development.
 
 ## Experiment admission errors (1.2.4)
 
-Prepared contract 1.2.4 defines `ExperimentIngressError` with required string
+Published contract 1.2.4 defines `ExperimentIngressError` with required string
 fields `code` and `message`, and no additional properties. It documents
 admission failures for write APIs under `/api/experiments`,
 `/api/experiment-runs`, `/api/simulation-runs`, `/api/evaluations` and
@@ -59,16 +57,15 @@ Operators can configure `EXPERIMENT_INGRESS_MAX_REQUEST_BYTES` from 1 to
 and `EXPERIMENT_INGRESS_MAX_RECORD_BYTES` from 1 to 16,777,216 bytes. The schemas'
 `maxItems: 10000` is the maximum configurable batch count; a deployment's lower
 configured count still applies. Split larger submissions into admitted batches.
-Complete batch admission precedes row or checkpoint-file writes, so an admission
-rejection does not partially persist that batch. This does not make unrelated
-database or filesystem failures atomic.
+An admission rejection leaves the entire batch unwritten. Other failures can
+leave partial results. Check the existing records before retrying.
 
 These definitions require a platform release containing the admission controls;
 publishing the contract or setting variables does not upgrade an older image.
 Regenerate supporting native SDK clients from the new published tag and checksum
 to obtain its error models. Existing installed clients and immutable earlier
-archives are unchanged. Until publication, select a local ZIP explicitly for
-development; it is not a published dependency.
+archives are unchanged. When combining the Experiment and evaluation APIs,
+use one model for the identical `ExperimentIngressError` definitions.
 
 ## Typed completion updates
 
@@ -109,8 +106,8 @@ platform HTTP or serialized JSON injection.
 With `RESOLVE_TRUSTED`, configured bound fields are platform-owned request
 metadata, separate from the model's decision, instruction and unbound facts.
 The platform resolves every binding from admitted authoritative observations,
-ignores model duplicates at those exact targets, records the untouched original
-proposal, and freezes the validated resolved command before transport/retry.
+ignores duplicate model values at those exact targets and retains the original
+proposal. Retries use the same validated request.
 Missing/null sources, reserved or overlapping target paths, incompatible
 containers and request limits fail closed. No partner reply is repaired, and
 this mode does not select a business action or prescribe a customer question.

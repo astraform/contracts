@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Experiment Registry API
-  version: 1.2.4
+  version: 1.2.5
   description: Registry and evidence APIs for experiment definitions, runs, artifacts, source snapshots, and calibration.
 servers:
   - url: http://localhost:7457
@@ -13,7 +13,7 @@ tags:
   - name: Simulation Runs
     description: Durable simulation run evidence ledger and export APIs.
   - name: Agent Journeys
-    description: Launches the runtime-backed isolated Agent Journey product flow.
+    description: Launch an isolated customer journey.
   - name: Agent Catalog
     description: Authors versioned agent definitions and publishes immutable revisions.
 paths:
@@ -446,16 +446,17 @@ paths:
       operationId: submitPublicSimulationEvent
       summary: Launch a durable customer MODEL or partner A2A event
       description: >
-        Deployment-bound runtime gateway for scripted simulations. Does not create
-        Agent Journey jobs or project events into the Experiment Evidence Ledger.
-        MODEL represents the simulated customer; an A2A target represents the partner system under test.
-        Model endpoints, target URLs, and credentials are configured by the deployment, never this request.
-        Catalog provenance is optional but requires all four fields when supplied. The gateway verifies
-        owner, revision, definition digest, display name, model binding, compiled instruction, and instruction
-        digest against the immutable published revision; mismatches return 409 before Runtime submission.
-        Publication remains verifiable after archival; raw MODEL definitions without Catalog provenance are supported.
-        Tool-bearing Catalog revisions require the tracked /api/agent-journeys domain preflight;
-        this raw route returns SIMULATION_EVENT_DOMAIN_TOOLS_REQUIRE_JOURNEY rather than dropping their grants.
+        Launch a single event in a scripted simulation. This operation does not create
+        an Agent Journey or add events to the Experiment Evidence Ledger.
+        MODEL represents the simulated customer. An A2A target represents the partner
+        system under test. Configure model endpoints, target URLs and credentials in
+        the deployment. Raw MODEL definitions can omit Catalog provenance. If supplied,
+        all four provenance fields are required. The owner, revision, definition digest,
+        display name, model binding, compiled instruction and instruction digest must
+        match the published revision, even after archival. Mismatches return 409 before
+        submission. For Catalog revisions with tools, use /api/agent-journeys for domain
+        preflight. The single-event route rejects tool-bearing revisions with
+        SIMULATION_EVENT_DOMAIN_TOOLS_REQUIRE_JOURNEY.
       requestBody:
         required: true
         description: Strict JSON object limited to 262144 UTF-8 wire bytes.
@@ -489,7 +490,7 @@ paths:
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
       responses:
         '200':
-          description: Runtime cursor and event page; not an Experiment Evidence Ledger page.
+          description: Agent cursor and event page. Experiment Evidence Ledger entries are retrieved separately.
           content:
             application/json:
               schema:
@@ -506,7 +507,7 @@ paths:
       operationId: listPublicCustomerMcpBindings
       summary: List deployment-approved customer MCP bindings
       description: >
-        Reads Runtime's configured binding inventory without contacting MCP endpoints.
+        Lists configured bindings without contacting MCP endpoints.
         Returns binding identities and explicit domain restrictions without endpoint
         URLs or credentials. This inventory is separate from the MCP management
         server registry and does not grant a customer tool permission. Publish the
@@ -569,7 +570,7 @@ paths:
       summary: Discover pinned domain descriptors for customer tool grants
       description: >
         Reads the deployment-selected provider without preparing a customer or executing work.
-        Returns Runtime's exact capability identities and supported read-only tool descriptors.
+        Returns exact capability identities and supported read-only tool descriptors.
         Copy the selected binding/provider/descriptor/schema identities into a Catalog tool grant;
         publication freezes that permission and launch checks the pins again. This response contains
         no provider URL or credentials. Dashboard exposes the same response at
@@ -1088,8 +1089,8 @@ paths:
       description: >-
         Search recorded run names and identifiers across experiments or within one
         experiment. Results are ordered by createdAt descending, then runId
-        descending. Cursor pages share a creation-time snapshot, while mutable
-        names, statuses and evidence remain live; this is not an MVCC snapshot.
+        descending. Pages share the same creation-time cutoff. Names, statuses and
+        evidence can change between pages.
         Repeat the same filters, limit and includeTotal value with a returned
         cursor. Changing them, or supplying a malformed cursor, returns 400.
       operationId: listSimulationRuns
@@ -1873,8 +1874,8 @@ components:
         (EXPERIMENT_INGRESS_MAX_BATCH_RECORDS; range 1..10000); each serialized
         UTF-8 record defaults to 1 MiB (EXPERIMENT_INGRESS_MAX_RECORD_BYTES;
         range 1..16777216, no larger than the request limit).
-        Complete admission precedes row/file effects; a rejected batch is not
-        partially persisted. Non-identity Content-Encoding is rejected.
+        A rejected batch leaves no partial records or files.
+        Non-identity Content-Encoding is rejected.
       additionalProperties: false
       required: [code, message]
       properties:
@@ -2049,9 +2050,9 @@ components:
       type: object
       additionalProperties: false
       description: >
-        Runtime applies the documented defaults for omitted optional settings. Clients must
-        preserve omission when serializing a saved launch: explicitly supplying a setting
-        can change the immutable request identity even when its execution value is unchanged.
+        Omitted settings use the documented defaults. Preserve omissions when
+        replaying a saved launch. Supplying a default explicitly can change the
+        immutable request identity even when the execution value stays the same.
       required:
         - requestId
         - catalogAgentId
@@ -2131,7 +2132,7 @@ components:
             When domain is selected, the top-level domain member is reserved for the
             read-only provider observation envelope and must not be supplied by the caller.
             When customerReactionIntervalMs is positive, the top-level customerReaction
-            member is reserved for the coordinator's timestamped observation envelope.
+            member is reserved for timestamped customer observations.
         initialAgentState:
           type: object
           additionalProperties: true
@@ -2140,14 +2141,14 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: Runtime uses 0 when omitted; clients must preserve omission for replay.
+          description: Defaults to 0. Preserve omission on replay.
         logicalHorizonEpochMs:
           type: integer
           format: int64
           minimum: 0
           description: >
-            Inclusive horizon; must not precede logicalTimeEpochMs or exceed the deployment
-            limit. Runtime uses 172800000 when omitted; clients must preserve omission for replay.
+            The inclusive horizon must be at least logicalTimeEpochMs and within the
+            deployment limit. It defaults to 172800000. Preserve omission on replay.
         decisionSchedule:
           $ref: '#/components/schemas/AgentJourneyDecisionSchedule'
         customerReactionIntervalMs:
@@ -2184,8 +2185,8 @@ components:
           pattern: '^[a-z0-9][a-z0-9._-]{0,127}$'
           description: >
             Optional deployment-owned A2A target the customer may choose to contact.
-            Runtime preflight resolves and freezes its binding revision; no endpoint or
-            credentials belong in this request.
+            Preflight fixes the binding revision. Omit endpoints and credentials
+            from this request.
         completionPolicy:
           $ref: '#/components/schemas/AgentJourneyGoalCompletionPolicy'
         participationPolicy:
@@ -2206,10 +2207,11 @@ components:
           type: array
           maxItems: 8
           description: >
-            Frozen partner-owned customer references, one per granted MCP binding; GOAL profile only.
-            Every MCP grant needs a matching context and unused contexts are rejected. No bank record
-            is supplied. Runtime adds the selected reference to trusted MCP request metadata; the
-            model cannot change it. Host adds this list to partner facts.astraformCustomerContexts.
+            GOAL profile only. Supply one fixed partner-owned customer reference per
+            granted MCP binding. Missing and unused contexts are rejected. Supply references
+            only, without bank records. The selected reference goes into trusted MCP request
+            metadata. The model cannot change it. The full list is included in partner
+            facts.astraformCustomerContexts.
           items:
             $ref: '#/components/schemas/AgentJourneyToolContext'
         maxPartnerInteractions:
@@ -2242,14 +2244,14 @@ components:
       additionalProperties: false
       required: [bindingKey, personaConfiguration, workKinds, maxOperations, seed]
       description: >
-        Optional existing SDK provider integration for the first single-customer GOAL
-        profile. The provider context is agent-scoped. Its explicitly selected native
-        profile supports pure state transformations or transactional reference state in
-        the provider's database. Runtime preflight resolves the exact deployment-owned
-        endpoint and binding revision; neither endpoint nor credentials belong in this
-        request. Provider preparation occurs after durable launch acceptance. The platform
-        owns autonomous admission of provider work and customer observations; an external
-        client does not advance the domain or drive customer turns.
+        Optional SDK provider integration for the single-customer GOAL profile.
+        The provider context is scoped to the agent. Select a native profile for pure
+        state transformations or transactional reference state in the provider's
+        database. Preflight resolves the deployment's exact endpoint and binding
+        revision. Omit endpoints and credentials from this request. Provider preparation
+        begins after durable launch acceptance. The platform advances provider work
+        and customer observations automatically. Clients do not drive domain progression
+        or customer turns.
       properties:
         bindingKey:
           type: string
@@ -2419,17 +2421,23 @@ components:
           minimum: 1
           maximum: 10000
           description: >-
-            Total customer event budget including root and partner replies, bounded by
-            deployment maxEventsPerAgent. Each event retains the root's finite retry
-            limit; maximum model invocation attempts are this budget times that limit.
-            Provider internal retries remain disabled. Current single-customer run and
-            customer budgets coincide; this does not implement shared-cohort budgets.
+            Maximum customer events, including the initial event and partner replies,
+            bounded by the deployment's maxEventsPerAgent. Each event inherits the
+            initial event's finite attempt limit. Multiply that limit by this budget
+            for the maximum model attempts. Provider retries remain disabled. This
+            single-customer budget applies to the whole run. Shared cohort budgets
+            are unsupported.
         maxWallTimeMs:
           type: integer
           format: int64
           minimum: 1
           maximum: 604800000
-          description: Deadline measured from durable launch acceptance; restart does not reset it. New runs pin it into Runtime so expired unstarted model attempts and unsent partner requests fail without invoking them. Already admitted attempts and started effects settle under their existing timeouts; service outages can delay reconciliation. Older saved runs retain their admission-only policy.
+          description: >-
+            The time limit starts at durable launch acceptance and survives restarts.
+            For new runs, once it expires, unstarted model attempts and unsent partner
+            requests fail without dispatch. Already admitted attempts and started effects
+            settle under their original timeouts. Outages may delay reconciliation.
+            Older saved runs retain their admission-only policy.
         maxRepeatedExchanges:
           type: integer
           minimum: 1
@@ -2445,10 +2453,10 @@ components:
       description: >
         Optional fixed elapsed-time decision opportunities, calculated from the immutable
         first occurrence plus ordinal times interval. The first occurrence must be within
-        the inclusive run horizon. Admission stops at the earlier of the horizon or
-        maxOccurrences, and does not preallocate the full event history. Each opportunity
-        permits an LLM decision; it does not prescribe a business action. Omitting this
-        schedule selects event-only progression. Calendar recurrence is unsupported.
+        the inclusive run horizon. Opportunities stop at the earlier of the horizon
+        or maxOccurrences. Each permits a model decision without prescribing a business
+        action. Omit this schedule for event-only progression. Calendar recurrence is
+        unsupported.
       properties:
         scheduleId:
           type: string
@@ -2660,11 +2668,11 @@ components:
     AgentDefinitionDraft:
       type: object
       description: >
-        Partner-authored behavior and separately configured execution/tool permissions.
-        Role, purpose, goals, constraints and additionalInstructions use ordinary language
-        describing the actor, business objectives, knowledge and behavior. Agent Runtime
-        supplies protocol/action formats and result locations from bound capability schemas;
-        partners need not embed MCP/A2A wire instructions in persona prose.
+        Describe the actor, business objectives, knowledge and behavior in ordinary
+        language using role, purpose, goals, constraints and additionalInstructions.
+        Configure execution and tool permissions separately. The platform supplies
+        action formats and result locations for the selected capabilities, so the
+        persona needs no MCP or A2A wire instructions.
       additionalProperties: false
       required:
         - role
@@ -2702,8 +2710,8 @@ components:
           type: string
           maxLength: 16000
           description: >
-            Additional human-readable behavioral guidance. Capability permissions belong in
-            tools and deployment bindings; Runtime owns their execution protocol instructions.
+            Additional human-readable behavioral guidance. Configure permissions through
+            tools and deployment bindings. The platform supplies protocol instructions.
         execution:
           $ref: '#/components/schemas/AgentExecutionBinding'
         tools:
@@ -3213,7 +3221,7 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: Decision limit times the durable root retry limit inherited by subsequent customer events; available after root projection.
+          description: The customer decision limit times the attempt limit inherited from the initial event. Available when that event appears in run progress.
         stopReason: {type: string}
         lastExchangeDigest: {type: string}
         repeatedExchanges: {type: integer, minimum: 1}
@@ -3249,8 +3257,8 @@ components:
       description: >-
         Host-owned participation coverage for an opted-in customer, separate from configured
         goal assessment and the latest conversation decision. Omitted for legacy runs.
-        lastCustomerEventTimeEpochMs records the latest actual customer event; idle coverage
-        never fabricates a Runtime cursor or customer decision. coveredThroughEpochMs is
+        lastCustomerEventTimeEpochMs records the latest actual customer event.
+        Idle coverage creates no cursor or customer decision. coveredThroughEpochMs is
         present only after completed coverage and equals logicalHorizonEpochMs. Execution
         limits or failures stop participation without claiming horizon coverage.
       allOf:
@@ -3308,8 +3316,8 @@ components:
         goal and stopReason retain the result. With participationPolicy THROUGH_HORIZON,
         FINISH closes only the current conversation; participation reports continuing
         eligibility or completed/stopped coverage independently of that decision.
-        Finalizers apply this projection only on the first terminal transition. Existing
-        terminal records and exports are not rewritten on reads or replay.
+        The first terminal transition fixes the reported status. Reads and replays
+        leave existing terminal records and exports unchanged.
         CONTACT_PARTNER waits for the actual reply; CALL_TOOL waits for its actual provider
         result and reports WAITING_FOR_TOOL; SCHEDULE proposes a future decision;
         WAIT resumes on configured observations or decision opportunities. For legacy runs,
@@ -3323,9 +3331,9 @@ components:
         OUTSIDE_HORIZON and complete covered participation with HORIZON_COVERED, without
         fabricating a customer event at the horizon. Arithmetic overflow stops with
         CUSTOMER_REACTION_TIME_OVERFLOW; bounded input overflow stops with
-        CUSTOMER_REACTION_INPUT_LIMIT. Legacy roots without a frozen decision contract omit
-        customerDecision and customerStatus and retain their original stopping rules.
-        No missing customer decision or legacy status is synthesized by terminal projection.
+        CUSTOMER_REACTION_INPUT_LIMIT. Older runs without a fixed decision contract
+        omit customerDecision and customerStatus and retain their original stopping rules.
+        Missing decisions and statuses remain absent after the run ends.
       properties:
         participation:
           $ref: '#/components/schemas/AgentJourneyParticipationProgress'
@@ -3613,60 +3621,54 @@ components:
           properties:
             inputEvidence:
               description: >-
-                Retained admitted input for a terminal customer Runtime event, after
-                Experiment's existing structured redaction. This is not a rendered
-                model prompt or partner-private input. sourceDigest identifies the
-                original EventInputs canonical-payload UTF-8 bytes before JSONB:
-                sorted keys and normalized decimals, not RFC8785, returned JSON or
-                redacted export bytes. CAPTURED describes the retained source;
-                public content may be redacted. Existing export member checksums
-                identify exported bytes. Historical rows may omit inputEvidence;
-                they are never backfilled or replaced, including existing explicit
-                UNAVAILABLE evidence. Original payload facts and their timestamps
-                remain distinct from the event's actual logical execution time.
+                Accepted input for a terminal customer event, with structured redaction.
+                The rendered prompt and partner-private input are excluded. sourceDigest
+                identifies the original canonical UTF-8 bytes with sorted object keys and
+                normalized decimal values. This format differs from RFC 8785. Returned JSON
+                and redacted exports may differ from the source. Use export member checksums
+                to verify exported bytes. CAPTURED refers to the retained source even when
+                public content is redacted. Older records may omit inputEvidence. Missing
+                or UNAVAILABLE evidence remains unchanged. Original facts and their timestamps
+                are distinct from the event's logical execution time.
               allOf:
                 - $ref: '../../core/common.yaml#/components/schemas/EventInputEvidence'
             partnerExchange:
               $ref: '#/components/schemas/AgentJourneyPartnerExchangeReference'
             a2aInvocation:
               description: >-
-                Retained single-event Runtime invocation evidence with Experiment's
-                existing structured redaction. Source digests identify normalized
-                pre-redaction source JSON, not the public content or ZIP entry.
-                Optional on terminal partner Runtime event projections; historical
-                evidence may omit it and is not backfilled. Missing evidence does
-                not prove that no exchange occurred. No new accepted customer result
-                is manufactured from an unsuccessful partner receipt.
+                Optional evidence of a single A2A invocation on a terminal partner event.
+                Source digests identify normalized JSON before structured redaction. Public
+                content and ZIP entries may differ. Older records retain any gaps. Missing
+                evidence does not rule out an exchange. An unsuccessful partner receipt
+                does not create an accepted customer result.
               allOf:
                 - $ref: '../../core/common.yaml#/components/schemas/A2aInvocationEvidence'
           description: |
             Event-specific evidence. New agent-journey.partner-exchange events use
             AgentJourneyPartnerExchangePayload and category external-interaction.
-            Terminal partner Runtime event projections may include partnerExchange
-            and a2aInvocation. The original actor-local causation/correlation remains
-            unchanged; partnerExchange adds the initiating customer-decision relation.
-            Historical events may lack these members and are not backfilled.
+            Terminal partner events may include partnerExchange and a2aInvocation.
+            partnerExchange links the initiating customer decision while preserving
+            each actor's original causation and correlation. Historical records may
+            omit these fields and remain unchanged.
 
-            New agent-journey.coordination-failed events include
-            customerCheckpoint: {status: CAPTURED, checkpointId: "<root-event-id>:cursor"}
-            when an owner/root-validated Runtime cursor was saved, or
-            customerCheckpoint: {status: UNAVAILABLE} when it could not be obtained.
-            A captured cursor preserves its actual Runtime status and last accepted state,
-            including an initial version-0 state or ACTIVE work; it does not change the
-            run's failureCode or establish that in-flight Runtime work was cancelled.
-            UNAVAILABLE does not mean an empty state or rejected launch. Historical
-            terminal events may omit this member. Terminal replay never backfills or
-            replaces the original capture. The checkpoint uses the existing
-            astraform.agent-journey-cursor.v1 payload and is included in the export.
+            New agent-journey.coordination-failed events include customerCheckpoint.
+            When customerCheckpoint.status is CAPTURED, use its checkpointId to find
+            the saved cursor verified against the customer and initial event. Treat
+            that identifier as opaque. The cursor retains its status and last accepted
+            state, including an initial version-0 state or ACTIVE work. Capture leaves
+            failureCode unchanged and does not establish cancellation of in-flight work.
+            A status of UNAVAILABLE means the cursor could not be obtained. It does not imply empty
+            state or launch rejection. Historical events may omit customerCheckpoint.
+            Terminal replay never adds or replaces the original capture. Exports include
+            the captured checkpoint in astraform.agent-journey-cursor.v1 format.
     AgentJourneyPartnerExchangeReference:
       type: object
       additionalProperties: false
       description: >-
-        Coordinator-owned association on terminal partner Runtime event evidence.
-        References the actual customer decision and accepted partner event without
-        replacing either actor's original causation. Request intent remains in the
-        referenced customer event; the associated invocation contains normalized
-        request/receipt evidence. This reference does not establish goal success.
+        Links a terminal partner event to the initiating customer decision while
+        preserving both actors' original causation. The customer event contains the
+        request intent. The associated invocation contains normalized request and
+        receipt evidence. This link alone cannot establish goal achievement.
       required: [schemaVersion, customerAgentId, customerEventId, partnerEventId, targetAgentKey]
       properties:
         schemaVersion:
@@ -3702,16 +3704,14 @@ components:
               not:
                 type: string
       description: >-
-        Immutable coordinator admission fact for agent-journey.partner-exchange.
-        Its event carries the run-local simulated time; request intent remains in
-        the referenced customer event and is not duplicated here. RUNTIME_ACCEPTED
-        means the existing Runtime command was accepted, not that network delivery,
-        a partner reply or the customer's goal is established. NOT_DISPATCHED records
-        a bounded intent that was not submitted. ACCEPTANCE_UNCERTAIN preserves an
-        unresolved Runtime command outcome and must not be labelled safely unsent
-        or successfully delivered. Later causally linked facts may establish a
-        disposition without overwriting this record or resending work for evidence.
-        Missing historical records remain missing; replay does not fabricate them.
+        Immutable admission record for agent-journey.partner-exchange. The event
+        carries run-local simulated time. Read the original request intent from the
+        referenced customer event. RUNTIME_ACCEPTED confirms command acceptance only.
+        Delivery, a partner reply and goal achievement each require separate evidence.
+        NOT_DISPATCHED records an intent that was never submitted. ACCEPTANCE_UNCERTAIN
+        leaves the command outcome unresolved. The request may or may not have been
+        sent. Later linked evidence may resolve the outcome without
+        replacing this record or resending work. Replay leaves historical gaps intact.
       required:
         - schemaVersion
         - customerAgentId
@@ -3733,7 +3733,7 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: Accepted Runtime partner event identity when established; otherwise null.
+          description: Accepted partner event identifier when established, otherwise null.
         targetAgentKey:
           type: string
         disposition:
