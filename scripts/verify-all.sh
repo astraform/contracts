@@ -61,6 +61,7 @@ REMOTE_DOMAIN_VERIFY_PYTHON="$VENV_DIR/bin/python" \
   "$ROOT_DIR/scripts/verify-remote-domain-contract.sh"
 
 "$VENV_DIR/bin/python" "$ROOT_DIR/scripts/verify-platform-api-contract.py"
+"$VENV_DIR/bin/python" "$ROOT_DIR/scripts/verify-contract-packaging.py"
 
 if [ "$MODE" = "all" ]; then
   "$VENV_DIR/bin/python" "$ROOT_DIR/scripts/verify-v1-backward-compatibility.py"

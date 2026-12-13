@@ -33,26 +33,47 @@ fi
 
 rm -rf "$BUNDLE_DIR" "$ZIP_PATH"
 mkdir -p "$BUNDLE_DIR"
-cp -R "$SOURCE_DIR"/. "$BUNDLE_DIR"/
 
-python3 - "$BUNDLE_DIR" "$ZIP_PATH" <<'PY'
+python3 - "$BUNDLE_DIR" "$ZIP_PATH" "$SOURCE_DIR" "$source_path" <<'PY'
 from __future__ import annotations
 
+import json
 import sys
 import zipfile
 from pathlib import Path
 
 bundle_dir = Path(sys.argv[1])
 zip_path = Path(sys.argv[2])
+source_dir = Path(sys.argv[3])
+source_prefix = Path(sys.argv[4])
+manifest = json.loads((source_dir / "manifest.json").read_text())
+contents = manifest["partnerContents"]
+if not isinstance(contents, list) or not contents:
+    raise SystemExit("Expected a nonempty partnerContents list")
+members = set()
+for entry in contents:
+    pattern = Path(entry).relative_to(source_prefix)
+    if ".." in pattern.parts:
+        raise SystemExit(f"Invalid contract path: {entry}")
+    matches = list(source_dir.glob(str(pattern)))
+    if not matches:
+        raise SystemExit(f"Missing contract content: {entry}")
+    for path in matches:
+        relative = path.relative_to(source_dir)
+        if (not path.is_file() or any(part.startswith(".") for part in relative.parts)
+                or path.resolve() != source_dir.resolve() / relative):
+            raise SystemExit(f"Unexpected contract content: {relative}")
+        members.add(relative)
+
 root_name = bundle_dir.name
 fixed_timestamp = (1980, 1, 1, 0, 0, 0)
 
 with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-    for path in sorted(bundle_dir.rglob("*")):
-        # Workstation metadata is not part of the portable contract.
-        if not path.is_file() or path.name == ".DS_Store":
-            continue
-        relative_path = path.relative_to(bundle_dir).as_posix()
+    for relative in sorted(members):
+        path = bundle_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((source_dir / relative).read_bytes())
+        relative_path = relative.as_posix()
         info = zipfile.ZipInfo(f"{root_name}/{relative_path}", fixed_timestamp)
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = (0o644 & 0xFFFF) << 16
