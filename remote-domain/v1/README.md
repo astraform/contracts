@@ -84,15 +84,14 @@ The script writes `build/remote-domain-contract/remote-domain.v1/` and
 - `remote-domain.v1` is the protocol identifier and compatibility boundary.
 - The repository-root `VERSION` owns the shared public-contract release version.
   This bundle's `VERSION`, `manifest.json` and OpenAPI `info.version` mirror it
-  (`1.2.4` in these prepared, unreleased sources). Both provider and platform API
-  bundles share that source version. The latest published release is `v1.2.3`,
-  the normal pinned dependency; its archives and all earlier releases remain
-  immutable. Local packaging is not publication. Protocol and SDK versions stay
+  (`1.2.5` in these prepared, unreleased sources). Both provider and platform API
+  bundles share that source version. The latest published release is `v1.2.4`.
+  Its archives and all earlier releases remain immutable. Local packaging is not publication. Protocol and SDK versions stay
   separate.
 - Breaking protocol changes require `remote-domain.v2`.
 - Additive optional fields may stay in `remote-domain.v1` when old clients can ignore them safely.
 
-Prepared 1.2.4 documents bounded Experiment JSON and evidence admission in the
+Published 1.2.4 documents bounded Experiment JSON and evidence admission in the
 platform bundle. It adds no provider lifecycle routes or payload changes; the
 provider protocol and native profile identifiers stay unchanged. A supporting
 platform release and new published consumer pins are required to use the new
