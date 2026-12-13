@@ -1,168 +1,110 @@
 # Astraform Public Contracts
 
-Canonical public API definitions for partner services, SDK generation and the
-Astraform platform. Implementation code stays in the platform and SDK
-repositories. The provider protocol is `remote-domain.v1`; platform APIs form a separate bundle.
+Choose the contract that matches your integration. Both archives share a
+release tag. The provider protocol and SDKs have their own versions.
 
-## Published 1.2.5
+| I want to | Archive and guide | Source version |
+| --- | --- | --- |
+| Call Astraform APIs from an application or manage a deployment | [`platform-api.zip` guide](platform-api/v1/README.md) | `1.2.6` |
+| Implement a domain service that Astraform calls | [`remote-domain.v1.zip` guide](remote-domain/v1/README.md) | `1.2.6` |
 
-This revision clarifies API descriptions and limits each archive to the files
-declared by its manifest. It preserves the request and response formats from
-1.2.4 and the provider protocol `remote-domain.v1`. See the
-[1.2.5 release notes](docs/releases/v1.2.5.md).
+For partner applications, use the [Astraform SDK for Java](https://central.sonatype.com/artifact/ai.astraform/sdk-java)
+or [Astraform SDK for Python](https://pypi.org/project/astraform-sdk/).
+Check which operations your installed SDK and deployment support. An API
+definition alone does not make an operation available.
 
-## Published 1.2.4
+<a id="release"></a>
 
-[Contract 1.2.4](https://github.com/astraform/contracts/releases/tag/v1.2.4)
-documents bounded Experiment JSON and evidence admission, including typed
-`400`, `413` and `415` errors. Use a platform release that supports these controls.
-See the [admission guide](platform-api/v1/README.md#experiment-admission-errors-124).
+## Download and verify
 
-## Published 1.2.3
+Choose a published tag on the [releases page](https://github.com/astraform/contracts/releases).
+Download the ZIP you need and its matching `.sha256` file from the same tag.
+In the download directory, run the command for your archive.
 
-Shared [contract 1.2.3](https://github.com/astraform/contracts/releases/tag/v1.2.3)
-includes owner-scoped connection registration, discovery, approval and activation,
-plus opt-in Agent Journey `connectionSelection: REGISTERED`. Approved active
-revisions can be selected without restarting Runtime; accepted runs retain their
-exact frozen revisions. Use a matching platform implementation, configured
-operator permissions and a supporting SDK. Published Java 0.4.4 and Python 0.3.4
-do not include these operations. See the
-[platform guide](platform-api/v1/README.md#governed-connection-registry-123).
+```sh
+shasum -a 256 -c platform-api.zip.sha256
+shasum -a 256 -c remote-domain.v1.zip.sha256
+```
 
-Partner applications use the [Astraform SDK for Java](https://central.sonatype.com/artifact/ai.astraform/sdk-java)
-or [Astraform SDK for Python](https://pypi.org/project/astraform-sdk/). A domain
-provider is the partner-owned business service; `remote-domain.v1` remains its
-stable protocol identifier. Select published SDK packages that include the
-operations your application needs; contract publication does not update an
-installed client.
-
-Published archives and checksums remain immutable. Source documentation updates
-are carried into a future contract release if its bundles are repackaged; a
-local rebuild is not a replacement for any published assets.
+Extract the archive only after the checksum passes. Check that
+`platform-api/VERSION` or `remote-domain.v1/VERSION` matches the version in
+the tag. For [v1.2.5](https://github.com/astraform/contracts/releases/tag/v1.2.5),
+use these identifiers in place of the outdated status in the bundled guides.
+Pin the tag, archive name and checksum together for reproducible builds.
 
 ## Contract bundles
 
-| Bundle | Purpose | Shared version |
-| --- | --- | --- |
-| `remote-domain/v1/` | Astraform Runtime calls partner-hosted domain services | `1.2.5` |
-| `platform-api/v1/` | Partner applications and authorized operators call Astraform-hosted APIs | `1.2.5` |
+The provider bundle contains the [`remote-domain.v1` protocol guide](remote-domain/v1/docs/remote-domain-protocol-v1.md),
+OpenAPI definition, JSON schemas and sample payloads.
 
-The repository-root `VERSION` owns one release version for both bundles. Each
-bundle's `VERSION`, manifest and OpenAPI `info.version` must match it. One GitHub
-release publishes both ZIP assets and their SHA-256 checksums together. Separate
-archives preserve existing SDK and platform dependency paths; they are not
-separate releases. SDK package and protocol versions remain separate.
+The platform bundle includes the following OpenAPI files. Keep their relative
+paths intact when generating clients.
 
-Download [both 1.2.5 archives and their SHA-256 checksums](https://github.com/astraform/contracts/releases/tag/v1.2.5).
-The guides inside those ZIPs still describe publication as pending. Use the
-release tag and each archive's `VERSION` file to identify the bundle.
+| File | Scope |
+| --- | --- |
+| `openapi/platform/experiment/experiments.yaml` | Entry point for customer authoring, capability discovery, Agent Journey, simulation results, experiment registry and Scenario Lab |
+| `openapi/core/common.yaml` | Shared payload schemas |
+| `openapi/platform/experiment/evaluation.yaml` | Evaluation APIs |
+| `openapi/core/mcp-management.yaml` | Tool and MCP server management |
+| `openapi/platform/experiment/domain-connections.yaml` | Governed connection registry, referenced by the Experiment entry point |
 
-The provider bundle contains its OpenAPI, JSON schemas, protocol documentation
-and sample payloads. The platform bundle contains:
+## Compatibility
 
-- `openapi/platform/experiment/experiments.yaml`: customer authoring, capability
-  discovery, Agent Journey, simulation results, experiment registry and Scenario Lab APIs.
-- `openapi/core/common.yaml`: shared payload schemas without operations.
-- `openapi/platform/experiment/evaluation.yaml`: evaluation APIs.
-- `openapi/core/mcp-management.yaml`: tool and MCP server management APIs.
-- `openapi/platform/experiment/domain-connections.yaml`: governed connection
-  registry APIs, also referenced by the Experiment entry point in 1.2.3.
+Use the [changelog](CHANGELOG.md) to compare versions and the
+[release notes](docs/releases/) for upgrade instructions. From 1.2.0 onward,
+each release covers both bundles. Earlier provider-only releases retain
+their original tags, such as [`remote-domain-v1.1.0`](docs/releases/v1.1.0.md).
 
-Public customer and simulation payload schemas belong to this repository.
-Internal runtime commands and authentication declarations remain in the private
-platform repository; the runtime consumes these same shared public schemas.
-Including a public API definition does not imply that every deployment gateway
-exposes every route.
-Supporting SDKs generate the Experiment entry point and the evaluation APIs;
-other bundled definitions do not automatically become generated client methods.
-Use native Java/Python SDK clients for partner applications and samples. A
-contract definition alone does not add operations to an installed SDK.
+- [1.2.6](docs/releases/v1.2.6.md) updates the guides and source packaging
+  commands. The APIs and provider protocol are unchanged from 1.2.5.
+  Applications using 1.2.5 can keep their existing pins.
+- [1.2.5](docs/releases/v1.2.5.md) clarifies API descriptions and limits
+  each archive to the files declared by its manifest.
+- [1.2.4](docs/releases/v1.2.4.md) documents [Experiment admission errors](platform-api/v1/README.md#experiment-admission-errors-124)
+  for malformed, oversized or unsupported requests.
+- [1.2.3](docs/releases/v1.2.3.md) introduces the [governed connection registry](platform-api/v1/README.md#governed-connection-registry-123)
+  and opt-in `connectionSelection: REGISTERED`. Use a supporting platform,
+  operator permissions and an SDK with these operations. Java 0.4.4 and
+  Python 0.3.4 do not include them.
 
 ## Verify and package
 
-Use Python 3.12 or newer:
+To build from source, use Python 3.12 or newer and run these commands from
+the repository root. No platform or SDK checkout is required.
 
-```bash
+```sh
 scripts/verify-all.sh
 scripts/package-contract.sh
 scripts/package-contract.sh --bundle platform-api
 ```
 
-The verifier creates an isolated `.venv/` using `requirements-verify.txt`. It
-checks the shared version, both bundle manifests, current provider schemas and fixtures, all public
-platform OpenAPI references, and the existing provider compatibility baseline
-`remote-domain-v1.0.4`. That tag must be available locally for the compatibility
-check. `scripts/verify-all.sh --contract-only` omits that historical check.
+The verifier creates an isolated `.venv/` using `requirements-verify.txt`.
+It checks versions, manifests, schemas, fixtures, OpenAPI references and
+packaging. The provider compatibility check requires the local Git tag
+`remote-domain-v1.0.4`. Use `scripts/verify-all.sh --contract-only` to
+omit that historical check.
 
-The package command retains its existing optional output-directory argument.
-Each bundle includes only the files matched by its manifest’s `partnerContents`
-patterns. Review the matched files when adding examples or documentation.
-The archives are deterministic.
+Each package includes the files listed by its manifest's `partnerContents`
+patterns. Pass an optional output directory as the last argument to either
+packaging command. The default outputs are
 
 ```text
 build/remote-domain-contract/remote-domain.v1.zip  -> remote-domain.v1/
 build/platform-api-contract/platform-api.zip      -> platform-api/
 ```
 
-CI verifies and packages both bundles on every branch, pull request and manual
-run. No platform or SDK sibling checkout is required to verify or package them.
+## Local SDK builds
 
-## Use in platform and SDK builds
+Normal SDK builds use published contracts and require no local contract
+checkout. Java SDK 0.4.5 and Python SDK 0.3.5 use the published `v1.2.3`
+archives. To try a local build, supply an absolute path to the ZIP.
 
-Consumers pin a published tag, asset and checksum and resolve the dependency into
-an ignored build cache. They do not maintain editable contract copies. Validation
-schemas needed at runtime are still included in built SDK artifacts.
+| Input | Java | Python |
+| --- | --- | --- |
+| Platform API | `-Dplatform.api.contract.zip=/absolute/path/platform-api.zip` | `ASTRAFORM_PLATFORM_API_ZIP=/absolute/path/platform-api.zip` |
+| Provider contract | `-Dremote-domain.contract.zip=/absolute/path/remote-domain.v1.zip` | `ASTRAFORM_CONTRACT_ZIP=/absolute/path/remote-domain.v1.zip` |
 
-Java SDK 0.4.5 and Python SDK 0.3.5 use the published `v1.2.3` assets with pinned
-checksums. Normal builds need no local contract checkout. Only for explicit contract
-development, package the bundles above and supply their absolute ZIP paths.
-For the platform API development input:
-
-- Java SDK/platform: `-Dplatform.api.contract.zip=/absolute/path/platform-api.zip`.
-- Python SDK: `ASTRAFORM_PLATFORM_API_ZIP=/absolute/path/platform-api.zip`.
-
-Published archives are immutable snapshots. Later source documentation corrections
-do not update those archives or their checksums; a rebuilt local ZIP is a
-development input, not a replacement for the published asset.
-
-Use clean builds when switching contract inputs. Local ZIP artifacts are marked
-`LOCAL_PRERELEASE`; publication rejects them. Normal builds do not silently select
-local archives or sibling repositories. They require the pinned release to exist.
-
-For provider contract development, Java accepts
-`-Dremote-domain.contract.zip=/absolute/path/remote-domain.v1.zip`; each SDK's
-`scripts/sync-remote-domain-contract.sh --zip /absolute/path/remote-domain.v1.zip`
-can explicitly inspect that local input. Use the SDK build guides for its local
-selection; resolving a local archive does not change normal release selection.
-
-## Release
-
-Use the [changelog](CHANGELOG.md) to compare versions and the
-[release notes](docs/releases/) for upgrade instructions. All notes use
-`v<version>.md` filenames. For example, [v1.1.0.md](docs/releases/v1.1.0.md)
-links to the original provider-only tag `remote-domain-v1.1.0`. From 1.2.0
-onward, one file covers both bundles.
-
-1. Update the root `VERSION`, both bundled `VERSION` files, both manifests and
-   all OpenAPI `info.version` fields together, even when only one API changes.
-   Select a new unused version; never change an already published asset.
-2. Add `docs/releases/v<version>.md` and link it from the changelog. For example,
-   tag `v1.2.5` uses `docs/releases/v1.2.5.md`. The workflow uses the entire file
-   as the GitHub release body and stops if the file is missing, blank or a
-   symbolic link. Verify and package both bundles from the final revision.
-3. Merge reviewed changes to `main`.
-4. Run **Public Contract Release** (`.github/workflows/release.yml`) from `main`
-   with the matching new unused version. There is no bundle selector or dry-run
-   mode. Use CI for verification without publication.
-5. Verify both GitHub Release ZIPs and checksums, then update platform and SDK
-   pins to the same release tag and their respective asset checksums.
-6. Publish new SDK versions and verify registry availability before upgrading
-   partner samples. Green local builds do not establish release availability.
-
-The workflow checks that release commits belong to `main`, verifies tag identity,
-rejects an existing release, and verifies both uploaded archives and checksums
-before publishing its draft. Tag-triggered publication is also supported for
-`v<version>` at a commit on `main`, provided the `contract-release` environment
-permits `v*` tags. With a branch-only environment policy, use manual publication
-from `main`. Historical `remote-domain-v*` tags remain available
-but no longer trigger publication. New releases use only the shared `v*` track.
+To inspect a local provider ZIP in either SDK repository, run
+`scripts/sync-remote-domain-contract.sh --zip /absolute/path/remote-domain.v1.zip`.
+Use a clean build when switching inputs. Local ZIPs are for development
+only. They do not replace published archives or their checksums.

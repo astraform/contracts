@@ -5,13 +5,22 @@ bundles share the repository-root release version and ship together. Protocol,
 native profile, platform application and Java/Python SDK versions remain separate.
 Unreleased changes are not a published contract dependency.
 
+## [1.2.6](docs/releases/v1.2.6.md)
+
+- Corrected the version and download guidance in both bundled READMEs. The
+  guides now point to [`astraform/contracts`](https://github.com/astraform/contracts/releases)
+  and explain how to verify each archive.
+- Use `scripts/package-contract.sh` to build either bundle from source. Update
+  build scripts that call the former packaging command.
+- API shapes, operations, limits and the `remote-domain.v1` protocol are
+  unchanged from 1.2.5. Each 1.2.6 archive has a new SHA-256 checksum.
+
 ## [1.2.5](docs/releases/v1.2.5.md) — Published
 
 - Clarified platform API descriptions without changing the wire format.
 - Contract archives include only the files matched by `partnerContents` in each
   manifest. Both bundles keep their existing archive names and root directories.
-- Each release now has a file in [docs/releases](docs/releases/). The publication
-  workflow requires release notes for the selected tag.
+- See [release notes by version](docs/releases/) for upgrade instructions.
 
 ## [1.2.4](docs/releases/v1.2.4.md)
 
@@ -22,9 +31,9 @@ Unreleased changes are not a published contract dependency.
   Write operations document `400` for malformed JSON, `413` for exceeded
   admission limits and `415` for unsupported request content coding. Other
   business-validation errors retain their existing shapes.
-- Experiment request admission describes actual-byte limits, bounded JSON
-  depth/tokens and complete raw evidence-batch admission before row or
-  checkpoint-file writes. Agent, event and checkpoint batch schemas declare
+- Experiment requests have byte, JSON depth and token limits. Admission
+  checks cover the complete evidence batch before any records are written.
+  Agent, event and checkpoint batch schemas declare
   `maxItems: 10000`; deployments may enforce lower configured limits.
 
 ### Compatibility and upgrade
@@ -32,13 +41,10 @@ Unreleased changes are not a published contract dependency.
 - A supporting platform release enforces these controls. Requests exceeding the
   deployment's byte, structure, batch or record limits are rejected; split large
   submissions into admitted batches and send uncompressed JSON. Admission
-  rejection writes no part of the rejected batch, without changing the behavior
-  of unrelated database or filesystem failures.
-- Root version, both bundle manifests/version files and all OpenAPI metadata
-  target 1.2.4. Both archives ship together with separate SHA-256 checksums.
-  Update consumers to the new tag and each asset's checksum,
-  and regenerate SDKs that need the new error models. Source preparation and
-  local packaging do not update a released platform or installed SDK.
+  rejection writes no part of the rejected batch. Other failures may leave
+  partial results.
+- Verify each ZIP against its own SHA-256 checksum and regenerate clients
+  that need the new error models. Installed SDKs are unchanged.
 - Provider routes and payloads, `remote-domain.v1`, native profile identifiers,
   operation IDs and archive roots are unchanged. Published 1.2.3 and earlier
   assets remain immutable.
@@ -81,8 +87,6 @@ with both contract ZIP assets and their SHA-256 checksums.
   provide department identity, enterprise isolation, arbitrary hot destination or
   secret changes, or model/embedding hot swapping. Existing provider protocol and
   profile identifiers, discovery signatures and historical assets remain unchanged.
-- Root version, both bundle manifests/version files and all OpenAPI metadata
-  aligned to 1.2.3. Both archives shipped together with separate SHA-256 checksums.
 
 ## [1.2.2](docs/releases/v1.2.2.md) — Published 2026-10-18
 
@@ -128,11 +132,8 @@ with both contract ZIP assets and their SHA-256 checksums.
   tenant authorization. Submitted assessments do not establish authenticated
   evaluator provenance or immutable native evidence. New annotations can appear
   in model-visible replies and do not guarantee identical later decisions.
-- Root, both bundle manifests/version files and OpenAPI metadata aligned to 1.2.2;
-  provider protocol/profile identifiers, archive roots and historical published
-  assets remain unchanged. The two existing ZIPs ship together with separate
-  SHA-256 checksums. Platform and SDK implementation/publication remain separate;
-  regenerate compatible consumers from an explicitly selected contract release.
+- Provider protocol and profile identifiers, archive roots and earlier downloads
+  remain unchanged. Regenerate clients from the contract version you select.
 
 ## [1.2.1](docs/releases/v1.2.1.md) — Published 2026-10-14
 
@@ -145,8 +146,7 @@ with both contract ZIP assets and their SHA-256 checksums.
   invalid and must not be silently omitted or coerced by generated SDKs.
 - Includes the existing four optional non-null completion-update correlation
   strings, preserving operation and evidence identity through native clients.
-- Aligns root/both bundle metadata and every OpenAPI version to 1.2.1 while
-  retaining protocol/profile identifiers and immutable earlier release assets.
+- Both archives retain their protocol and profile identifiers.
 
 ## [1.2.0](docs/releases/v1.2.0.md) — Published 2026-10-06
 
@@ -155,19 +155,17 @@ with both contract ZIP assets and their SHA-256 checksums.
 
 - Adds the canonical public platform API bundle alongside the provider contract,
   including Experiment/Simulation, evaluation and MCP management APIs with shared
-  public schemas. Internal runtime routes and authentication remain private.
-- Preserves existing operation IDs and payload validation while moving shared
-  simulation schemas out of the internal runtime OpenAPI document.
-- Introduces a root `VERSION`, mirrored in both bundles' version files, manifests
-  and OpenAPI documents, with alignment checked by the existing verifiers.
+  public schemas in `openapi/core/common.yaml`.
+- Preserves existing operation IDs and payload validation.
+- Both bundles report the same version in `VERSION`, `manifest.json` and
+  OpenAPI `info.version`.
 - Replaces separate bundle release tracks with one `v1.2.0` release containing
   both existing ZIP assets and their checksums. Historical provider tags and
   artifacts are unchanged.
 
 ## [Remote Domain 1.1.0](docs/releases/v1.1.0.md) — Published
 
-Prepared on 2026-09-27 and published as `remote-domain-v1.1.0`. This historical
-provider-only release and its assets remain unchanged.
+This provider-only release retains the tag `remote-domain-v1.1.0`.
 
 ### Added
 
@@ -186,12 +184,6 @@ provider-only release and its assets remain unchanged.
 
 - Bundle metadata and OpenAPI `info.version` are aligned to 1.1.0. Protocol and
   native profile identifiers remain unchanged.
-- During active development, legacy v1 compatibility checks retain only the
-  latest published baseline, 1.0.4, using existing fixtures and customer-trigger
-  probes. Historical 1.0.0 and 1.0.1 comparisons are removed.
-- Contract packaging excludes `.DS_Store` workstation metadata.
-- CI verifies and packages changes pushed to any branch; GitHub Actions are
-  pinned to full commit SHAs. Pull-request and manual CI triggers remain enabled.
 
 ### Compatibility and status
 
