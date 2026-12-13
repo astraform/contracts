@@ -4,15 +4,19 @@ Canonical public API definitions for partner services, SDK generation and the
 Astraform platform. Implementation code stays in the platform and SDK
 repositories. The provider protocol is `remote-domain.v1`; platform APIs form a separate bundle.
 
-## Prepared 1.2.4
+## Prepared 1.2.5
 
-Source version 1.2.4 documents bounded Experiment JSON and evidence admission,
-including typed `400`, `413` and `415` errors. The provider protocol remains
-`remote-domain.v1`. These sources are not yet a published dependency; use a
-platform release containing the admission controls and update consumer pins only
-after both new archives and their checksums are published. See the
-[admission guide](platform-api/v1/README.md#experiment-admission-errors-124) and
-[release notes](RELEASE_NOTES.md).
+This revision clarifies API descriptions and limits each archive to the files
+declared by its manifest. It preserves the request and response formats from
+1.2.4 and the provider protocol `remote-domain.v1`. See the
+[1.2.5 release notes](docs/releases/v1.2.5.md).
+
+## Published 1.2.4
+
+[Contract 1.2.4](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.4)
+documents bounded Experiment JSON and evidence admission, including typed
+`400`, `413` and `415` errors. Use a platform release that supports these controls.
+See the [admission guide](platform-api/v1/README.md#experiment-admission-errors-124).
 
 ## Published 1.2.3
 
@@ -25,8 +29,8 @@ operator permissions and a supporting SDK. Published Java 0.4.4 and Python 0.3.4
 do not include these operations. See the
 [platform guide](platform-api/v1/README.md#governed-connection-registry-123).
 
-Partner applications use the [Astraform SDK for Java](https://github.com/astraform/sdk-java)
-or [Astraform SDK for Python](https://github.com/astraform/sdk-python). A domain
+Partner applications use the [Astraform SDK for Java](https://central.sonatype.com/artifact/ai.astraform/sdk-java)
+or [Astraform SDK for Python](https://pypi.org/project/astraform-sdk/). A domain
 provider is the partner-owned business service; `remote-domain.v1` remains its
 stable protocol identifier. Select published SDK packages that include the
 operations your application needs; contract publication does not update an
@@ -34,14 +38,14 @@ installed client.
 
 Published archives and checksums remain immutable. Source documentation updates
 are carried into a future contract release if its bundles are repackaged; a
-local rebuild is not a replacement for the published 1.2.3 assets.
+local rebuild is not a replacement for any published assets.
 
 ## Contract bundles
 
 | Bundle | Purpose | Prepared shared version |
 | --- | --- | --- |
-| `remote-domain/v1/` | Astraform Runtime calls partner-hosted domain services | `1.2.4` (publication pending) |
-| `platform-api/v1/` | Partner applications and authorized operators call Astraform-hosted APIs | `1.2.4` (publication pending) |
+| `remote-domain/v1/` | Astraform Runtime calls partner-hosted domain services | `1.2.5` (publication pending) |
+| `platform-api/v1/` | Partner applications and authorized operators call Astraform-hosted APIs | `1.2.5` (publication pending) |
 
 The repository-root `VERSION` owns one release version for both bundles. Each
 bundle's `VERSION`, manifest and OpenAPI `info.version` must match it. One GitHub
@@ -50,7 +54,7 @@ archives preserve existing SDK and platform dependency paths; they are not
 separate releases. SDK package and protocol versions remain separate.
 
 The latest published shared release is
-[`v1.2.3`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.3).
+[`v1.2.4`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.4).
 Its archives and checksums, and all earlier releases, remain immutable.
 
 The provider bundle contains its OpenAPI, JSON schemas, protocol documentation
@@ -91,7 +95,9 @@ platform OpenAPI references, and the existing provider compatibility baseline
 check. `scripts/verify-all.sh --contract-only` omits that historical check.
 
 The package command retains its existing optional output-directory argument.
-It emits deterministic archives:
+Each bundle includes only the files matched by its manifest’s `partnerContents`
+patterns. Review the matched files when adding examples or documentation.
+The archives are deterministic.
 
 ```text
 build/remote-domain-contract/remote-domain.v1.zip  -> remote-domain.v1/
@@ -107,8 +113,8 @@ Consumers pin a published tag, asset and checksum and resolve the dependency int
 an ignored build cache. They do not maintain editable contract copies. Validation
 schemas needed at runtime are still included in built SDK artifacts.
 
-Normal builds consume the published `v1.2.3` assets with their pinned checksums;
-a local contract checkout or ZIP is not required. Only for explicit contract
+Java SDK 0.4.5 and Python SDK 0.3.5 use the published `v1.2.3` assets with pinned
+checksums. Normal builds need no local contract checkout. Only for explicit contract
 development, package the bundles above and supply their absolute ZIP paths.
 For the platform API development input:
 
@@ -131,19 +137,23 @@ selection; resolving a local archive does not change normal release selection.
 
 ## Release
 
-See the root [release notes](RELEASE_NOTES.md) for the current release and
-[changelog](CHANGELOG.md) for release history. The workflow uses the entire root
-release-notes file as the body of the single GitHub release.
+Use the [changelog](CHANGELOG.md) to compare versions and the
+[release notes](docs/releases/) for upgrade instructions. All notes use
+`v<version>.md` filenames. For example, [v1.1.0.md](docs/releases/v1.1.0.md)
+links to the original provider-only tag `remote-domain-v1.1.0`. From 1.2.0
+onward, one file covers both bundles.
 
 1. Update the root `VERSION`, both bundled `VERSION` files, both manifests and
    all OpenAPI `info.version` fields together, even when only one API changes.
    Select a new unused version; never change an already published asset.
-2. Update the root `RELEASE_NOTES.md` and changelog. Verify and package both bundles
-   from the final revision.
+2. Add `docs/releases/v<version>.md` and link it from the changelog. For example,
+   tag `v1.2.5` uses `docs/releases/v1.2.5.md`. The workflow uses the entire file
+   as the GitHub release body and stops if the file is missing, blank or a
+   symbolic link. Verify and package both bundles from the final revision.
 3. Merge reviewed changes to `main`.
 4. Run **Public Contract Release** (`.github/workflows/release.yml`) from `main`
    with the matching new unused version. There is no bundle selector or dry-run
-   mode. This workflow publishes; CI is the non-publishing verification path.
+   mode. Use CI for verification without publication.
 5. Verify both GitHub Release ZIPs and checksums, then update platform and SDK
    pins to the same release tag and their respective asset checksums.
 6. Publish new SDK versions and verify registry availability before upgrading
