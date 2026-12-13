@@ -2,13 +2,21 @@
 
 This opt-in profile, introduced in contract bundle 1.1.0, reuses the
 `remote-domain.v1` manifest, prepare, domain-system-work-window and read-only
-execute-work operations. It does not add a loop, global clock, provider context
-service or receipt endpoint. Providers advertise `capabilities.nativeSimulation`;
-exact metadata is in [the profile schema](schemas/native-state-transform.schema.json).
+execute-work operations. Providers advertise `capabilities.nativeSimulation`.
+See [the profile schema](schemas/native-state-transform.schema.json) for the required metadata.
 
 ## Ownership and replay
 
-`PURE_STATE_TRANSFORM` means the complete business state is the supplied opaque checkpoint; an operation has no external side effects, hidden mutable business state or wall-clock-dependent output. Identical request bytes against the pinned provider revision produce the same response data. The platform persists the exact request, input checkpoint/context version, response and canonical digests before advancing. An uncertain transport result may replay that identical request, including historical timestamps/deadline; transport timeout is bounded independently. A changed request is a new operation. Stable business work/occurrence identities prevent duplicate application to an already advanced checkpoint. This is not an exactly-once external-effect guarantee.
+`PURE_STATE_TRANSFORM` means the supplied opaque checkpoint contains the
+complete business state. An operation has no external side effects, hidden
+mutable business state or wall-clock-dependent output. Identical request
+bytes against the pinned provider revision must produce the same response data.
+
+After an uncertain transport result, the provider may receive the identical
+request with its original timestamps and deadline. The transport timeout is
+bounded independently. A changed request is a new operation. Use stable work
+and occurrence identities to avoid applying work twice to an advanced
+checkpoint. This profile makes no exactly-once guarantee for external effects.
 
 Domain business rules remain provider-owned. For example, the existing Marketing
 Ops provider carries per-persona campaign and review state in an opaque checkpoint
@@ -42,8 +50,8 @@ Legacy descriptors stay valid for their existing consumers; missing native field
 do not grant model-selectable native execution. The host pins the complete descriptor,
 both schema digests and provider/binding identities in the published customer grant.
 
-The host persists the exact SDK `execute-work` request before dispatch. Its
-`payload` uses `readOnlyToolPayload`: one `TOOL_CALL` work item, `attemptNumber: 1`,
+The `execute-work` request uses `readOnlyToolPayload` for its `payload`.
+It contains one `TOOL_CALL` work item with `attemptNumber: 1`
 and `payload: {kind: "tool-call", toolName, arguments}`. The time window's two
 boundaries and the work item's `scheduledForEpochMs` equal the accepted checkpoint's
 `processedThroughEpochMs`. The host validates that checkpoint against its frozen
@@ -69,7 +77,10 @@ distinct from the banking reference-state provider's guarded backend reads.
 
 Observation contains only customer-visible facts true at processed-through time. It must not reveal future scenario changes, hidden provider state, prompts or proposed customer decisions. Domain triggers are facts, never scripted customer responses. Preparation, work and observations are bounded; unsupported policies or oversized checkpoints fail explicitly.
 
-The initial Java banking pure-state implementation supports only automatic monthly credit-card statement close, at most one initial account, no persona scheduledWork, one work item per window and a 262144-byte checkpoint. It reuses the existing statement calculations and trigger policy. These sample limits do not narrow the generic profile or retire broader domain capabilities; broader legacy operations retain their previous contract.
+The Java banking pure-state sample supports automatic monthly credit-card
+statement close only, at most one initial account, no persona `scheduledWork`,
+one work item per window and a 262144-byte checkpoint. These limits apply
+only to that sample.
 
 Use a native SDK generated from a contract containing this profile, with typed
 `nativeSimulation` capabilities, complete native tool descriptors and matching

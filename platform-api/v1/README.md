@@ -15,21 +15,20 @@ individual deployments determine which routes their gateway exposes.
 
 Supporting SDKs generate the Experiment entry point and evaluation APIs;
 including other public API documents does not expand their operation surface.
-- Prepared shared contract version: `1.2.5` (publication pending). Both bundles
-  share the repository-root `VERSION` and ship together in one release. The
-  latest published version is `1.2.4`, tag `v1.2.4`.
-- Release asset: `platform-api.zip`, containing top-level `platform-api/`.
+
+The `platform-api.zip` archive contains a top-level `platform-api/` directory.
+Read its `VERSION` file to identify the shared release. Both bundles ship
+together. Verify the ZIP against the matching SHA-256 file on the
+[contract release page](https://github.com/astraform/contracts/releases).
 
 Partner applications and authorized operators call these Astraform-hosted APIs.
 Astraform calls partner-hosted providers through the separate `remote-domain.v1`
 protocol. When generating a client, keep the entry point and its relative schema
 references together.
 
-The platform, Java SDK and Python SDK each pin a published API bundle. Check
-`contracts/platform-api.lock.json` in the repository you are building for its
-release tag and SHA-256 checksum. The versions can differ across repositories.
-When upgrading, verify the published archive before updating the pin. Use an
-explicitly selected local ZIP only for development.
+Check which contract version your SDK supports. When building from source,
+verify the published archive against the SHA-256 checksum for the selected
+tag. Use a local ZIP only for development.
 
 ## Experiment admission errors (1.2.4)
 
@@ -124,12 +123,9 @@ for owner-scoped immutable `A2A`, `NATIVE_DOMAIN` and `CUSTOMER_MCP` revisions.
 It requires a matching platform implementation and Java/Python SDKs containing
 `DomainConnectionsApi` and registered-selection launch models. Published contract
 1.2.2, Java SDK 0.4.4 and Python SDK 0.3.4 do not contain these operations.
-Generate compatible SDKs from both checksum-pinned published 1.2.3 or newer
-bundles, and verify that the selected published SDK package includes these
-operations before installation. Explicitly selected local ZIPs remain `LOCAL_PRERELEASE` development
-inputs. Use native clients and request models in applications and samples; do
-not substitute raw platform HTTP. Source documentation edits do not update the
-published bundles or their checksums.
+Choose an SDK generated from both contract bundles at 1.2.3 or newer.
+Verify that it includes these operations before installation. Use native
+clients and request models in applications and samples.
 
 ### Configure authority before registration
 
@@ -139,15 +135,16 @@ origins and credential references. Clients cannot choose an owner in a request
 or header. Dashboard roles do not supply this authority; department self-service
 identity and enterprise RBAC are not provided by this contract.
 
-Enable the registry in both Experiment Service (`domain.connections.enabled`)
+Enable the registry in Experiment Service (`domain.connections.enabled`)
 and Runtime (`simulation.event.runtime.connections.enabled`). Configure operator
-tokens and grants in Experiment Service, and approved destination origins,
-credential references and the reachable Experiment resolver in Runtime. Keep
-the management origin private and use HTTPS for operator traffic. Operator,
-partner-provider and internal Experiment-to-Runtime tokens are separate secrets;
-only an authorized `credentialRef`, currently supported for A2A, crosses the
-public API boundary. A2A execution also needs the existing Runtime A2A transport
-enabled.
+tokens and grants in Experiment Service. Configure approved origins and
+credential references in Runtime and ensure it can resolve registered
+connections. Enable A2A transport for A2A execution.
+
+Keep the management origin private and use HTTPS for operator traffic.
+Use separate credentials for operators, providers and service authentication.
+For A2A, supply an authorized `credentialRef` in place of the secret.
+Other connection kinds do not accept credential references.
 
 Hot registration is bounded by preapproved deployment policy. Both the operator
 and Runtime must permit the destination's exact scheme, host and effective port.

@@ -7,53 +7,29 @@ partner-owned domain services. Banking and Marketing Ops reference providers are
 available in [Astraform Samples](https://github.com/astraform/samples).
 
 A domain provider owns business behavior and its inspection projections in a
-separate service. It may run on the same machine as Astraform or another host;
-no cloud deployment is implied. The exact protocol identifier, routes, media
+separate service. It may run on the same machine as Astraform or another host.
+Cloud deployment is optional. The protocol identifier, routes, media
 types and schema IDs retain their existing `remote-domain.v1` names.
 
-The host owns runtime coordination, scheduling and canonical runtime state.
-Providers implement domain semantics without loading business implementation
-classes into the host. See the
-[domain provider guide](https://astraform.ai/docs/domain-provider/) for the
-separation between platform coordination and provider behavior.
+See the [domain provider guide](https://astraform.ai/docs/domain-provider/)
+for help connecting your service to Astraform.
 
 ## V1 Scope
 
-V1 domain providers are:
-
-- synchronous HTTP/JSON services
-- registered separately from this protocol spec
-- called only by the runtime host
-- responsible for domain semantics and domain projections
-- not responsible for canonical runtime persistence
-
-V1 domain providers are **not**:
-
-- independent simulation kernels
-- owners of clock or replay control
-- owners of MCP or A2A routing policy
-- owners of the shared `AgentEngine`
-- generic async workflow engines
+A v1 provider is a synchronous HTTP/JSON service. Register it with the host
+before use. The host calls the provider to validate inputs, update domain
+state and obtain domain-specific projections.
 
 ## Host Ownership Boundaries
 
-The host keeps ownership of the things that make the platform a platform.
-
-| Concern | Owner | Why |
-| --- | --- | --- |
-| Clock and replay contract | Host | There must be one time authority. |
-| Agent lifecycle and registration | Host | Public runtime identity and lifecycle events are kernel concerns. |
-| Scheduling and due-work dispatch | Host | Work queues must stay deterministic and replay-aware. |
-| Canonical runtime persistence | Host | Domain providers do not become hidden databases. |
-| Stable memory keys | Host | Memory scoping is a platform concern. |
-| MCP and A2A allow-list policy | Host | Tool and external-agent policy must stay centralized. |
-| Telemetry and operator visibility | Host | Observability cannot depend on domain-specific side channels. |
-| Shared `AgentEngine` execution shell | Host | The kernel owns the turn loop in v1. |
-| Domain validation, domain state evolution, domain projections | Domain provider | This is the whole reason the remote boundary exists. |
+The host controls logical time, replay, registration, lifecycle events and
+scheduling. It stores the canonical runtime state, manages memory scope and
+operator visibility, and decides which MCP tools and A2A agents are allowed.
+The provider implements business rules for the requests it receives.
 
 ## Domain provider responsibilities
 
-The domain provider may own:
+A provider can supply the following features.
 
 - persona validation and normalization
 - runtime identity suggestion
@@ -64,137 +40,111 @@ The domain provider may own:
 - domain-specific schedule shaping expressed through generic host contracts
 - creator-only UI metadata through `uiProfile`
 
-The domain provider may **not** assume:
-
-- direct access to host internals
-- direct access to `AgentEngine`
-- direct database writes as part of canonical correctness
-- direct control over retries, deadlines, or scheduling order
-- direct MCP or A2A execution in v1
-- direct execution of domain-supplied frontend code inside the shared dashboard
+Use the supplied state and operation fields. Providers cannot access host
+storage directly, control retry order or deadlines, or invoke MCP or A2A
+through this protocol.
 
 ## Creator UI Metadata
 
 `remote-domain.v1` allows a domain provider to publish optional `uiProfile`
 metadata in its manifest.
 
-That metadata exists so the shared dashboard can render deterministic
-domain-specific setup fields and write them into `domainConfig`.
-
-It does **not** mean the domain provider can ship executable UI bundles or remote
-frontend code for the dashboard to mount dynamically. In v1:
-
-- the domain may describe creator UI
-- the platform dashboard owns renderer implementation
-- renderer support is limited to platform-approved kinds
+The dashboard renders setup fields for supported profile kinds and writes
+the values into `domainConfig`. Providers supply metadata only. The dashboard
+does not load executable code from a provider.
 
 ## Manifest Capabilities
 
-The manifest is also the place where a domain provider tells the host which shared
-authoring surfaces are valid for that domain. For dashboard-backed simulation,
-be explicit:
+The host uses manifest capabilities to determine which inputs and operations
+are available for the domain.
 
-- `supportsInitialAccounts`: true only when the domain accepts the platform
-  `initialAccounts` persona shape during `prepare`
-- `supportsScheduledWork`: true only when the domain publishes supported
-  `scheduledWorkKinds`
-- `supportsDomainSystemWorkWindow`: true only when the domain can evaluate and
-  execute institution-side work over a simulated time window
-- `domainSystemWorkKinds`: the business/system work kinds owned by the domain,
-  such as interest accrual, statement close, fees, SLA expiry, or policy refresh
-- `tools`: the persona-mountable tools the domain provider actually implements.
-  The host mounts these as local callbacks and routes calls through
-  `execute-work` as `TOOL_CALL` work items. Tool effect classification is not a
-  `remote-domain.v1` manifest field. Hosts that execute tools asynchronously
-  must supply that classification through a separate platform registration and
-  conformance profile.
+- Set `supportsInitialAccounts` only if `prepare` accepts the platform's
+  `initialAccounts` persona shape.
+- Set `supportsScheduledWork` only if you publish supported `scheduledWorkKinds`.
+- Set `supportsDomainSystemWorkWindow` only if your service can evaluate and
+  execute institution-side work over a simulated time window. List the
+  supported kinds in `domainSystemWorkKinds`.
+- `supportsControlActions` and `controlActions` describe the operator actions
+  the provider accepts through `control-action`.
+- The host sends calls to declared `tools` through `execute-work` as `TOOL_CALL`
+  work items. The optional [opportunity-worker profile](./opportunity-worker-conformance-profile.md)
+  requires separate tool effect classification outside the manifest. For
+  native read-only tools, follow the [native tool descriptor requirements](../profiles/native-state-transform/README.md).
 
-Do not set these as aspirational flags. If the dashboard exposes a field because
-the manifest claims support, the remote service must actually accept and execute
-that payload.
+Advertise only capabilities your service can handle.
 
 ## Protocol Versioning
 
-The protocol identifier for this phase is:
-
-- `remote-domain.v1`
+Use `remote-domain.v1` as the protocol identifier.
 
 Breaking changes require a new major protocol identifier such as
 `remote-domain.v2`.
 
-Additive optional fields may be introduced within `remote-domain.v1` so long as:
+An optional field is compatible with `remote-domain.v1` under these conditions.
 
 - existing required fields remain unchanged
 - existing field semantics do not change
 - old clients can safely ignore the new fields
 
-Recommended media type:
-
-- `application/vnd.astraform.remote-domain.v1+json`
-
-The body must still carry `protocolVersion` explicitly. Media types alone are
-too easy to lose in proxies, logs, and test harnesses.
+The recommended media type is `application/vnd.astraform.remote-domain.v1+json`.
+The body must still carry `protocolVersion` explicitly.
 
 ## Lifecycle
 
-The published v1 contract exposes five baseline lifecycle operations, one
-optional domain-system work operation, and named payload schemas:
+The host fetches the [manifest](../samples/manifest.response.json) to discover
+capabilities and endpoints. Its `operations` object requires `prepare`,
+`executeWork`, `status` and `inspection`. It can also advertise
+`domainSystemWorkWindow`, `controlAction` and `shutdown`. See the
+[OpenAPI definition](../openapi/remote-domain.yaml) for the HTTP paths and
+the [JSON schemas](../schemas/remote-domain.schema.json) for payload validation.
 
-- `manifest`: capability declaration and endpoint discovery
-- `prepare`: validate persona input and produce initial opaque state
-- `execute-work`: apply one host-owned work cycle and return the next domain state
-- `domain-system-work-window`: optionally evaluate and execute domain-owned
-  business/system work over a bounded simulated time window
-- `status`: return the public runtime status projection
-- `inspection`: return the detailed inspection projection
-- `turn-context`: the execute-work payload shape that carries host-owned time and due-work context
-
-The host calls the domain provider through these lifecycle operations:
-
-| Operation | Purpose | Mutates opaque state |
+| Operation | Purpose | Returns `nextState` |
 | --- | --- | --- |
-| `prepare` | Validate persona input and produce initial remote-domain state | Yes |
-| `execute-work` | Apply one host-owned work cycle and return the next domain state | Yes |
-| `domain-system-work-window` | Apply domain-owned institution/system work due within a simulated time window | Yes |
-| `status` | Return domain-owned status projection for public runtime surfaces | No |
-| `inspection` | Return domain-owned inspection projection for operator/debug surfaces | No |
-| `shutdown` | Best-effort runtime teardown notification | No |
+| `prepare` | Validate persona input and return initial state | Yes |
+| `execute-work` | Apply work supplied through `payload.turnContext` | Yes |
+| `domain-system-work-window` | Evaluate or apply institution-side work in a simulated time window | Yes |
+| `control-action` | Apply an authorized operator action to the specified target | Yes |
+| `status` | Return a status summary | No |
+| `inspection` | Return detailed inspection information | No |
+| `shutdown` | Acknowledge an advisory shutdown notification | No |
 
-`domain-system-work-window` is optional but first-class. If the manifest sets
+If the manifest sets
 `supportsDomainSystemWorkWindow=true`, the operation descriptor must be present
 and the service must accept the request shape published in the contract samples.
 If a domain does not own institution-side time progression, keep the flag false.
 
 ### Customer decision triggers
 
-`domain-system-work-window.result.domainSystemWork.decisionTriggers` contains
-sanitized domain facts that may create customer decision opportunities. A
+In a `domain-system-work-window` response, `result.domainSystemWork.decisionTriggers`
+contains sanitized domain facts that may create customer decision opportunities. A
 trigger is never a prompt, model response, or chain-of-thought container. The
 field names `prompt`, `systemPrompt`, `rawProviderText`, and `chainOfThought`
 are prohibited recursively through every nested object and array.
 
-The platform owns scheduling priority through the additive
-`schedulingPriority` field: `CRITICAL`, `HIGH`, `NORMAL`, or `LOW`.
-Aliases and domain-defined values are invalid in this field. An invalid explicit
-`schedulingPriority` becomes rejected-trigger reconciliation debt. The required
-`priority` string from the originally published v1 trigger remains a deprecated
-compatibility hint: legacy `URGENT` normalizes to `CRITICAL`, other known values
-retain their meaning, and every unknown value maps to `NORMAL` rather than
-creating a domain-owned queue rank. Domain-specific severity belongs in the
-fact payload.
+Use `CRITICAL`, `HIGH`, `NORMAL` or `LOW` for the optional `schedulingPriority`
+field. Invalid values, including aliases, cause the trigger to be rejected for
+reconciliation. The required `priority` string remains a deprecated
+compatibility hint. Legacy `URGENT` normalizes to `CRITICAL`. Other known values
+retain their meaning, and every unknown value maps to `NORMAL`. Put any
+domain-specific severity in the fact payload.
 
-For backwards compatibility, these limits do not narrow the published
-`remote-domain.v1` JSON language. Platform admission is deliberately bounded:
-at most 1,000 triggers per work window; identifiers up to 255 Unicode code
-points without U+0000; reason text up to 1,024 code points without U+0000; at
-most 64 evidence references of 512 code points each; scheduled times from
-`0001-01-01T00:00:00Z` through `9999-12-31T23:59:59.999Z`; and a non-empty
-payload no larger than 64 KiB encoded JSON, 12 levels, 4,096 nodes, 256 entries
-per object/array, 255-code-point property names, and 4,096-code-point strings.
-All admitted text must be a valid Unicode scalar sequence and must not contain
-U+0000; unpaired UTF-16 surrogates and PostgreSQL-unsafe null characters are
-rejected before normalization, hashing, or persistence. Numeric payload values
-must survive RFC 8785/ECMAScript binary64 canonicalization exactly, remain finite and
+The platform applies these admission limits without changing the
+`remote-domain.v1` JSON schema.
+
+| Item | Limit |
+| --- | --- |
+| Triggers per work window | 1,000 |
+| Identifiers | 255 Unicode code points |
+| Reason text | 1,024 code points |
+| Evidence references | 64 references of up to 512 code points each |
+| Scheduled times | `0001-01-01T00:00:00Z` through `9999-12-31T23:59:59.999Z` |
+| Payload | Non-empty, at most 64 KiB of encoded JSON, 12 levels and 4,096 nodes |
+| Objects and arrays | 256 entries each |
+| Property names and strings | 255 code points per property name and 4,096 per string |
+
+All text must be a valid Unicode scalar sequence. U+0000 and unpaired UTF-16
+surrogates are rejected. Numeric payload values must survive RFC 8785/ECMAScript
+binary64 canonicalization exactly, remain finite and
 non-underflowing, and must not become integers outside
 `-9007199254740991..9007199254740991`. Domain facts requiring greater decimal
 precision use a declared canonical string encoding, such as
@@ -202,16 +152,13 @@ precision use a declared canonical string encoding, such as
 Provider responses must contain exactly one JSON value and unique property
 names at every object level. Duplicate properties and trailing JSON values are
 rejected before contract or admission validation.
-Input that is wire-valid but outside platform admission becomes durable
-rejected-trigger reconciliation debt. A malformed entry is rejected
-independently so one provider mistake does not roll back valid peers.
-
-The host may skip `shutdown` if the runtime crashes or the process is killed.
-Domain providers must not rely on it for correctness.
+The host records wire-valid triggers that exceed these limits for reconciliation.
+It rejects an invalid entry independently without rolling back valid entries.
 
 ## Request Envelope
 
-Every operation uses the same top-level request envelope.
+After manifest discovery, the host sends a request envelope for each operation.
+This example shows the mutating `execute-work` envelope.
 
 ```json
 {
@@ -293,7 +240,9 @@ Every operation uses the same top-level request envelope.
 
 ## Success Envelope
 
-Every successful response uses the same top-level shape.
+Mutating operations return `result`, `nextState` and `warnings`. The read-only
+`status` and `inspection` responses omit `nextState`. The `shutdown` response
+uses `acknowledged`. This example shows a successful `execute-work` response.
 
 ```json
 {
@@ -387,7 +336,7 @@ All non-success responses must return JSON with the same top-level structure.
     "message": "marketing-ops personas require a campaign approval queue seed",
     "retryable": false,
     "details": {
-      "field": "payload.persona.configuration.approvalQueue"
+      "field": "payload.personaConfiguration.approvalQueue"
     }
   }
 }
@@ -397,89 +346,66 @@ All non-success responses must return JSON with the same top-level structure.
 
 ### `prepare`
 
-Purpose:
-
-- validate the incoming persona for the domain provider
-- normalize remote-domain-specific configuration
-- produce initial opaque state
-- suggest runtime identity and initial projection fragments
-
-Rules:
+Validate the persona, normalize `payload.personaConfiguration` and return
+initial state. You can suggest a runtime identity and initial projections.
 
 - the host sends persona context plus any domain-specific configuration payload
 - the domain provider returns the first `nextState`
-- the host persists that opaque state atomically with the runtime record if and only if the request succeeds
-- the host remains the owner of final registration, stable memory key derivation, and public lifecycle emission
+- the host saves the initial state and runtime record atomically on success
+- the host assigns the final identity and publishes lifecycle events
 
 ### `execute-work`
 
-Purpose:
-
-- apply one host-owned work cycle to the current opaque domain state
-- consume host-scheduled due work
-- produce the next opaque state and latest projection fragments
-
-Rules:
+Apply the supplied work to the current state and return the next state and
+updated projections.
 
 - the host owns scheduling order and due-work selection
 - the domain provider must treat `payload.turnContext.dueWork` as the authoritative work set for that call
 - the domain provider must not assume it can reorder or reschedule host work by side effect
 - the domain provider may propose updated generic schedule projections in the response, but the host remains the scheduler of record
 
+### `domain-system-work-window`
+
+Evaluate or execute the requested work for the supplied time window. See the
+[scheduling contract](#scheduling-contract) for request and response fields.
+
+### `control-action`
+
+Validate `payload.actionId`, `payload.target` and `payload.inputs` against the
+advertised action. The host reuses `payload.operationId` only for retries of
+the same action with the same target and inputs. See the [example request](../samples/control-action.request.json).
+
 ### `status`
 
-Purpose:
+Return the domain status for display.
 
-- return the domain-owned fragment for public runtime status surfaces
-
-Rules:
-
-- this is read-only
+- this operation is read-only
 - the host decorates the domain fragment with host-owned fields such as `agentId`, `domainId`, replay metadata, and runtime timestamps
 - the response should be cheap enough for operator-facing read surfaces
 
 ### `inspection`
 
-Purpose:
+Return detailed domain information for inspection.
 
-- return the domain-owned fragment for detailed inspection/debug surfaces
-
-Rules:
-
-- this is read-only
+- this operation is read-only
 - the host may call this more sparingly than `status`
 - the response may be richer than `statusView`, but it must still be bounded and serializable
 
 ### `shutdown`
 
-Purpose:
-
-- notify the domain provider that the host is intentionally ending the active runtime session
-
-Rules:
-
-- this is advisory only
-- failure to receive `shutdown` must not corrupt correctness
-- domain providers must not depend on shutdown to flush canonical state, because canonical state is host-owned
+The host may send an advisory notification when a session ends. Acknowledge it
+with `acknowledged`. The notification may never arrive, so do not defer state
+updates or other required work until shutdown.
 
 ## Opaque Domain State
 
-Opaque domain state is the heart of this protocol.
+The provider defines the contents of `state.data` and `nextState.data`. The host
+stores this JSON without merging or interpreting domain fields. It may record
+the size, schema version and checksum.
 
-The host stores it.
-The domain provider defines it.
-Nobody else gets to reinterpret it.
-
-Rules:
-
-- `state.data` and `nextState.data` are JSON objects owned entirely by the domain provider
-- the host persists the blob without semantic merging
-- the host may log size, schema version, and checksum, but not parse domain semantics out of it
-- the domain provider should include its own schema/version discipline inside `schemaVersion`
-- domain providers should keep the blob bounded; v1 target budget is `<= 256 KiB` per agent unless explicitly justified
-
-If a domain needs more than that routinely, it is probably trying to turn the
-protocol into a hidden persistence backplane. That is the wrong architecture.
+Use `schemaVersion` to identify your state format. Keep the state within the
+advertised `capabilities.maxOpaqueStateBytes`. The v1 target is at most 256 KiB
+per agent unless the deployment justifies a larger budget.
 
 ## Idempotency
 
@@ -488,16 +414,14 @@ is the explicit exception to the baseline host-canonical business-state and
 optional provider receipt-store rules below. It keeps authoritative business state in the partner
 database, returns reference-only checkpoints and requires transactional effects
 with durable exact-response replay. Its profile schema also defines guarded
-customer reads. Providers must advertise that profile; mutable backend work must
-never be advertised as `PURE_STATE_TRANSFORM`.
+customer reads. Providers must advertise that profile. Never advertise mutable
+backend work as `PURE_STATE_TRANSFORM`.
 
-The protocol is idempotent by contract, not by hope.
+The following rules apply to baseline v1.
 
-Rules:
-
-- every mutating request (`prepare`, `execute-work`) must carry `idempotencyKey`
-- retries of the same logical operation must reuse the same `idempotencyKey`
-- a retried request with the same `idempotencyKey` must use the same request body
+- every `prepare`, `execute-work`, `domain-system-work-window` and `control-action` request must carry `idempotencyKey`
+- an exact transport retry must reuse the same `idempotencyKey` and request body
+- changing any part of the body requires a new `idempotencyKey`
 - the domain provider must treat repeated delivery of the same mutating request as safe
 - the domain provider must not require its own durable idempotency store for correctness
 
@@ -514,7 +438,7 @@ and return an idempotent replay result when that `workId` has already been
 applied. That replay must not append another business mutation or emit a second
 effect-applied evidence event.
 
-A conforming replay reports:
+A conforming replay includes all three of the following.
 
 - `result.toolResult.idempotentReplay: true`
 - one `result.evidenceEvents[]` item with
@@ -522,53 +446,41 @@ A conforming replay reports:
   stable `workId`
 - `nextState` canonically equal to the replay request's supplied `state`
 
-A non-opportunity command uses a unique core-owned turn/command identity so two
-legitimate commands at the same simulated instant cannot collide.
+Distinct commands can occur at the same simulated instant. Use the supplied
+command identity to distinguish them.
 
-That last rule matters.
-
-Because canonical state is host-owned and supplied on every mutating request,
-the remote service should behave like a deterministic state-transition
-function over:
-
-- request envelope
-- current opaque state
-- due work
-- replay/time context
-
-The host commits `nextState` only after a successful response. If that commit is
-followed by a worker crash, the next attempt receives the committed canonical
-state and can suppress the stable `workId` without turning the domain provider
-into another database coordinator.
+For baseline v1, compute the response from the request envelope, supplied
+opaque state, due work and replay context. The host commits `nextState` only
+after a successful response. After a committed update, a retry can receive
+the updated state. Use that state to recognize an already applied `workId`.
 
 Each business transition must be atomic inside the response. Validate and stage
-all legs before changing `nextState`; a rejected multi-leg command must not
-return partial mutation, and replaying that rejected `workId` must not compound
+all legs before changing `nextState`. A rejected multi-leg command must not
+return a partial mutation, and replaying that rejected `workId` must not compound
 an earlier partial effect.
 
-If a remote implementation chooses to cache responses by idempotency key for
-efficiency, fine. But correctness must not depend on that cache.
+Baseline providers may cache responses by idempotency key for efficiency.
+Correctness must not depend on the cache.
 
 ## Timeout And Deadline Semantics
 
 For the native reference-state profile, a previously committed exact operation
 receipt remains retrievable by replaying its original request after the deadline.
-The provider checks that receipt before expiration/version rejection; an expired
-request without a matching receipt must not initiate a new mutation. The native
-pure-state profile retains its documented deterministic historical replay rule.
+The provider checks for that receipt before rejecting a request for expiration
+or a version mismatch. An expired request without a matching receipt must not
+initiate a new mutation. The native pure-state profile retains its documented
+deterministic historical replay rule.
 
-The host is the authority on request deadlines.
-
-Rules:
+The host sets the request deadline.
 
 - every request carries `deadlineEpochMs`
 - the domain provider must stop work once the deadline is no longer satisfiable
 - the domain provider must not continue background mutation after the deadline
 - the host treats local transport timeout as an unknown outcome and may retry
-  that same immutable request with the same body and `idempotencyKey`; a new
-  worker attempt builds a new request and transport key
+  that same immutable request with the same body and `idempotencyKey`
+- a new worker attempt with a changed body uses a new transport key
 
-Recommended initial host budgets:
+The following values are recommended starting budgets for synchronous calls.
 
 - `prepare`: `10s`
 - `execute-work`: `5s`
@@ -576,12 +488,10 @@ Recommended initial host budgets:
 - `inspection`: `3s`
 - `shutdown`: `2s`
 
-Those are starting points, not sacred numbers. But they force the right design
-pressure: domain providers must be synchronous and bounded.
+Use the deadline supplied with each request. Providers must complete work
+synchronously within the available time.
 
 ## Error Contract
-
-Error categories:
 
 | Category | Meaning | Typical HTTP status | Retryable |
 | --- | --- | --- | --- |
@@ -592,8 +502,6 @@ Error categories:
 | `transient_failure` | Temporary downstream or capacity problem | `429` or `503` | Yes |
 | `internal_error` | Unexpected remote failure | `500` | Usually yes |
 
-Rules:
-
 - every error must include machine-readable `code`
 - every error must explicitly declare `retryable`
 - the host must decide retry policy from both HTTP status and the error body
@@ -601,106 +509,42 @@ Rules:
 
 ## Scheduling Contract
 
-V1 separates customer/persona scheduling from domain-system progression.
+The host decides when customer or persona work is due and supplies it in
+`payload.turnContext.dueWork` on `execute-work`. A provider can suggest
+schedule changes through its projections.
 
-Customer/persona scheduled work remains host-owned in the current v1 endpoint
-shape.
+For institution-side rules such as interest accrual, statement close, fees,
+SLA expiry or policy refresh, advertise `supportsDomainSystemWorkWindow` and
+`domainSystemWorkKinds`. Process the supplied `payload.timeWindow` on
+`domain-system-work-window`. Respect the requested `workKinds`, `maxWorkItems`
+and `executionMode`. With `EVALUATE_ONLY`, evaluate due work without applying it.
 
-That means:
-
-- the host stores the customer/persona due-work queue
-- the host decides when customer/persona work is due
-- the host passes the due customer/persona work set into `execute-work`
-- the domain provider may shape customer schedule projections, but not rely on
-  private host schedulers
-
-The protocol therefore carries only generic due-work envelopes, not Java
-executors or host callbacks.
-
-Domain-system work is different. It covers institution-side rules such as
-interest accrual, statement close, fees, SLA expiry, and policy refresh. The
-host must not encode those rule schedules as core logic. Domains declare support
-with `supportsDomainSystemWorkWindow` and `domainSystemWorkKinds`.
-
-The E27 target shape is:
-
-```text
-simulated time window
-  -> remote domain evaluates due business/system work
-  -> remote domain executes a bounded batch
-  -> remote domain returns state deltas, evidence events, checkpoint refs,
-     warnings/errors, and next-due hints
-```
-
-The host advances logical time through durable events and supplies bounded work
-windows through this protocol. A domain provider does not subscribe to a global
-clock or platform tick stream to implement business rules.
+When returning `result.domainSystemWork`, include the window boundaries and
+counts of evaluated and executed items. Optional fields include `workResults`,
+`stateDeltas`, `checkpointRefs`, `nextDueHints` and `decisionTriggers`. See the
+[window request](../samples/domain-system-work-window.request.json) and
+[response](../samples/domain-system-work-window.response.json).
 
 ## Read Surface Contract
 
-The host owns public APIs.
-The domain provider owns domain fragments inserted into them.
+The host supplies public identifiers such as `agentId`, `domainId` and
+`runtimeIdentity`, along with replay metadata and lifecycle timestamps.
+Use the following fields for provider data.
 
-V1 read surfaces therefore follow this rule:
-
-- host fields stay host-shaped and cross-domain
-- domain fragments stay domain-shaped and opaque to the kernel
-
-Examples of host-owned public fields:
-
-- `agentId`
-- `domainId`
-- `runtimeIdentity`
-- replay/timestamp metadata
-- host lifecycle timestamps
-
-Examples of remote-domain fragments:
-
-- `statusView`
-- `inspectionView`
-- domain-specific `runtimeMetadata`
-
-This prevents the host from becoming banking-shaped again while still letting
-domains expose useful read models.
-
-## Mapping To The Current Java SPI
-
-This protocol is conceptually aligned with the current internal Java SPI, but it is **not** a
-method-for-method RPC mirror.
-
-| Current concept | Remote protocol expression |
+| Field | Provider use |
 | --- | --- |
-| `domainId()` | registration/manifest concern, not per-call behavior |
-| `provisionRuntimeIdentity()` / `preparedRuntimeIdentity()` | `prepare.result.runtimeIdentity` |
-| `initializeRuntimeState()` | `prepare.nextState` |
-| `lifecycleSchedule()` | `result.projection.lifecycleSchedule` |
-| `inspectionSchedule()` | `result.projection.inspectionSchedule` |
-| `runtimeMetadata()` | `result.projection.runtimeMetadata` |
-| `executionPlan()` | host-side runtime binding choice, not remote-owned engine control |
-| `turnHandler()` | remains host-owned in v1; domain providers do not get direct engine hooks through this protocol |
-
-That distinction is deliberate. A remote protocol should preserve stable
-meaning, not fossilize the current Java package structure.
+| `domain.domainId` | Identify the provider in the manifest and requests. |
+| `result.runtimeIdentity` | Suggest a runtime identity during preparation. |
+| `nextState` | Return the initial or updated opaque state for a mutating request. |
+| `result.projection.lifecycleSchedule` | Propose domain schedule entries. |
+| `result.projection.inspectionSchedule` | Describe scheduled work for inspection. |
+| `result.projection.runtimeMetadata` | Attach domain-specific metadata. |
+| `result.projection.statusView` | Provide a concise status summary. |
+| `result.projection.inspectionView` | Provide bounded inspection details. |
 
 ## Non-Goals For V1
 
-These are explicitly out of scope:
-
-- remote ownership of canonical runtime persistence
-- remote ownership of the replay clock or scheduling loop
-- remote-driven MCP or A2A execution
-- async callbacks, webhooks, or long-running server jobs
-- UI manifest contracts
-- mixed-domain cross-service transaction semantics
-- host-internal class parity over the wire
-
-## Decision
-
-For v1, the platform will treat a domain provider as a synchronous,
-state-transition and projection service behind a versioned HTTP/JSON protocol.
-
-That is the right constraint.
-
-It is narrow enough to implement without fantasy architecture, and strong
-enough to keep the kernel boundary honest while the platform moves beyond the
-Java-only world.
+The provider protocol does not support asynchronous callbacks, webhooks,
+long-running server jobs or transactions across domain services. The host
+controls replay, scheduling and MCP or A2A routing. The optional `uiProfile`
+describes setup fields only. Providers cannot supply executable dashboard code.
