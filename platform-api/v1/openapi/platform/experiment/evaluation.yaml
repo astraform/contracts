@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Evaluation Schema
-  version: 1.2.4
+  version: 1.2.5
   description: Canonical evaluation payloads for replay and scenario quality decisions.
 paths:
   /api/evaluations:
@@ -202,8 +202,8 @@ components:
         (EXPERIMENT_INGRESS_MAX_BATCH_RECORDS; range 1..10000); each serialized
         UTF-8 record defaults to 1 MiB (EXPERIMENT_INGRESS_MAX_RECORD_BYTES;
         range 1..16777216, no larger than the request limit).
-        Complete admission precedes row/file effects; a rejected batch is not
-        partially persisted. Non-identity Content-Encoding is rejected.
+        A rejected batch leaves no partial records or files.
+        Non-identity Content-Encoding is rejected.
       additionalProperties: false
       required: [code, message]
       properties:
@@ -219,11 +219,10 @@ components:
           type: object
           additionalProperties: true
           description: >-
-            Source suite conforming to EvaluationSuiteResult and its nested
-            EvaluationScenarioSource and DomainAssessment schemas. The dynamic
-            object preserves arbitrary source evidence and the existing Map-shaped
-            operation input without generating a separate transport representation.
-            This does not establish published SDK evaluation-operation support.
+            Supply a JSON object conforming to EvaluationSuiteResult and its nested
+            EvaluationScenarioSource and DomainAssessment schemas. Preserve all source
+            evidence, including additional fields allowed by those schemas. Check that
+            your SDK version supports the evaluation operation.
         suiteResultPath:
           type: string
         bundlePath:

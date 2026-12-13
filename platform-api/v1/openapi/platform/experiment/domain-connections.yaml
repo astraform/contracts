@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Domain Connection Registry API
-  version: 1.2.4
+  version: 1.2.5
   description: Governed owner-scoped connection revisions for trusted deployment operators.
     Registration alone neither activates execution nor grants customer tools.
     REGISTERED launches require authenticated EXECUTE permission and approved active
@@ -319,10 +319,10 @@ paths:
           $ref: '#/components/responses/Error503'
         '413':
           $ref: '#/components/responses/Error413'
-      description: Requires ACTIVATE permission, current successful approved probe
-        and matching expectedVersion. Selects this revision for new REGISTERED
-        admissions without restarting Runtime. Accepted runs retain their exact
-        frozen revisions; deployment startup bindings are unchanged.
+      description: Requires ACTIVATE permission, a current successful approved probe
+        and a matching expectedVersion. New REGISTERED launches selecting this connection
+        use this revision without a restart. Accepted runs keep their exact revisions.
+        Deployment startup bindings stay unchanged.
       parameters:
       - $ref: '#/components/parameters/ConnectionKey'
       - $ref: '#/components/parameters/BindingRevision'
@@ -464,10 +464,10 @@ components:
     DomainConnectionOperatorAuth:
       type: http
       scheme: bearer
-      description: Opaque deployment-configured operator token. Its server-side configuration
-        supplies owner scope, independent operation permissions, permitted origins
-        and permitted credential references. Not department identity or general tenant
-        RBAC. Never a Runtime internal command token.
+      description: Use the deployment's opaque operator bearer token. Its configuration
+        determines owner scope, individual operation permissions, permitted origins
+        and credential references. It provides neither department identity nor general
+        tenant RBAC. Never supply an internal service token.
   parameters:
     ConnectionKey:
       name: connectionKey

@@ -5,7 +5,15 @@ bundles share the repository-root release version and ship together. Protocol,
 native profile, platform application and Java/Python SDK versions remain separate.
 Unreleased changes are not a published contract dependency.
 
-## 1.2.4 — Unreleased
+## [1.2.5](docs/releases/v1.2.5.md) — Unreleased
+
+- Clarified platform API descriptions without changing the wire format.
+- Contract archives include only the files matched by `partnerContents` in each
+  manifest. Both bundles keep their existing archive names and root directories.
+- Each release now has a file in [docs/releases](docs/releases/). The publication
+  workflow requires release notes for the selected tag.
+
+## [1.2.4](docs/releases/v1.2.4.md)
 
 ### Added
 
@@ -28,14 +36,14 @@ Unreleased changes are not a published contract dependency.
   of unrelated database or filesystem failures.
 - Root version, both bundle manifests/version files and all OpenAPI metadata
   target 1.2.4. Both archives ship together with separate SHA-256 checksums.
-  After publication, update consumers to the new tag and each asset's checksum,
+  Update consumers to the new tag and each asset's checksum,
   and regenerate SDKs that need the new error models. Source preparation and
   local packaging do not update a released platform or installed SDK.
 - Provider routes and payloads, `remote-domain.v1`, native profile identifiers,
   operation IDs and archive roots are unchanged. Published 1.2.3 and earlier
   assets remain immutable.
 
-## 1.2.3 — Published
+## [1.2.3](docs/releases/v1.2.3.md) — Published
 
 Published as [`v1.2.3`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.3)
 with both contract ZIP assets and their SHA-256 checksums.
@@ -76,7 +84,7 @@ with both contract ZIP assets and their SHA-256 checksums.
 - Root version, both bundle manifests/version files and all OpenAPI metadata
   aligned to 1.2.3. Both archives shipped together with separate SHA-256 checksums.
 
-## 1.2.2 — Published 2026-10-18
+## [1.2.2](docs/releases/v1.2.2.md) — Published 2026-10-18
 
 Published as [`v1.2.2`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.2)
 with both contract ZIP assets and their SHA-256 checksums.
@@ -126,7 +134,7 @@ with both contract ZIP assets and their SHA-256 checksums.
   SHA-256 checksums. Platform and SDK implementation/publication remain separate;
   regenerate compatible consumers from an explicitly selected contract release.
 
-## 1.2.1 — Published 2026-10-14
+## [1.2.1](docs/releases/v1.2.1.md) — Published 2026-10-14
 
 Published as [`v1.2.1`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.1)
 with both contract ZIP assets and their SHA-256 checksums.
@@ -140,7 +148,7 @@ with both contract ZIP assets and their SHA-256 checksums.
 - Aligns root/both bundle metadata and every OpenAPI version to 1.2.1 while
   retaining protocol/profile identifiers and immutable earlier release assets.
 
-## 1.2.0 — Published 2026-10-06
+## [1.2.0](docs/releases/v1.2.0.md) — Published 2026-10-06
 
 Published as [`v1.2.0`](https://github.com/astraform/remote-domain-contracts/releases/tag/v1.2.0)
 with both contract ZIP assets and their SHA-256 checksums.
@@ -155,9 +163,8 @@ with both contract ZIP assets and their SHA-256 checksums.
 - Replaces separate bundle release tracks with one `v1.2.0` release containing
   both existing ZIP assets and their checksums. Historical provider tags and
   artifacts are unchanged.
-- Uses the complete root `RELEASE_NOTES.md` as the current release body.
 
-## Remote Domain 1.1.0 — Published
+## [Remote Domain 1.1.0](docs/releases/v1.1.0.md) — Published
 
 Prepared on 2026-09-27 and published as `remote-domain-v1.1.0`. This historical
 provider-only release and its assets remain unchanged.
@@ -185,8 +192,6 @@ provider-only release and its assets remain unchanged.
 - Contract packaging excludes `.DS_Store` workstation metadata.
 - CI verifies and packages changes pushed to any branch; GitHub Actions are
   pinned to full commit SHAs. Pull-request and manual CI triggers remain enabled.
-- Release publication uses maintained release notes without a separate
-  missing/empty/draft validation step.
 
 ### Compatibility and status
 
@@ -200,10 +205,12 @@ Published as `remote-domain-v1.1.0`, preserving the existing 1.0.4 release.
 See [the published 1.1.0 release notes](https://github.com/astraform/remote-domain-contracts/releases/tag/remote-domain-v1.1.0)
 for scope and upgrade instructions.
 
-## 1.0.4 — 2026-07-24
+## [1.0.4](docs/releases/v1.0.4.md) — 2026-07-24
 
 Published baseline preceding 1.1.0. Earlier releases retain
 their original GitHub release history.
 
 - [Published 1.0.4 release](https://github.com/astraform/remote-domain-contracts/releases/tag/remote-domain-v1.0.4)
-- [Earlier releases](https://github.com/astraform/remote-domain-contracts/releases)
+- Earlier provider releases include [1.0.3](docs/releases/v1.0.3.md),
+  [1.0.2](docs/releases/v1.0.2.md), [1.0.1](docs/releases/v1.0.1.md)
+  and [1.0.0](docs/releases/v1.0.0.md).
