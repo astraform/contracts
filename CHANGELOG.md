@@ -1,9 +1,8 @@
 # Changelog
 
-Notable changes to the public contracts are recorded here. From 1.2.0, both
-bundles share the repository-root release version and ship together. Protocol,
-native profile, platform application and Java/Python SDK versions remain separate.
-Unreleased changes are not a published contract dependency.
+New [release notes](docs/releases/) group changes under the applicable [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) headings in this order — **Added**, **Changed**, **Deprecated**, **Removed**, **Fixed** and **Security**. When relevant, **Compatibility** and **Upgrade instructions** follow.
+
+Since 1.2.0, the provider and platform API bundles ship together under one contract version. The wire protocol, native profiles, platform application and SDKs have separate versions. Pin your dependencies to a published contract release.
 
 ## [1.2.6](docs/releases/v1.2.6.md)
 
