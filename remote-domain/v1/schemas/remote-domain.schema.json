@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://astraform.ai/schema/remote-domain/v1/remote-domain.schema.json",
-  "title": "Remote Domain Protocol v1 Schemas",
+  "title": "Domain Provider Protocol v1 Schemas",
   "description": "JSON Schema bundle for the remote-domain.v1 wire contract.",
   "$defs": {
     "nativeSimulationProfile": {

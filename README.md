@@ -5,8 +5,8 @@ release tag. The provider protocol and SDKs have their own versions.
 
 | I want to | Archive and guide | Source version |
 | --- | --- | --- |
-| Call Astraform APIs from an application or manage a deployment | [`platform-api.zip` guide](platform-api/v1/README.md) | `1.2.6` |
-| Implement a domain service that Astraform calls | [`remote-domain.v1.zip` guide](remote-domain/v1/README.md) | `1.2.6` |
+| Call Astraform APIs from an application or manage a deployment | [`platform-api.zip` guide](platform-api/v1/README.md) | `1.3.0` |
+| Implement a domain service that Astraform calls | [`remote-domain.v1.zip` guide](remote-domain/v1/README.md) | `1.3.0` |
 
 For partner applications, use the [Astraform SDK for Java](https://central.sonatype.com/artifact/ai.astraform/sdk-java)
 or [Astraform SDK for Python](https://pypi.org/project/astraform-sdk/).
@@ -42,7 +42,7 @@ paths intact when generating clients.
 
 | File | Scope |
 | --- | --- |
-| `openapi/platform/experiment/experiments.yaml` | Entry point for customer authoring, capability discovery, Agent Journey, simulation results, experiment registry and Scenario Lab |
+| `openapi/platform/experiment/experiments.yaml` | Entry point for customer authoring, capability discovery, Agent Journey launches and evaluations, simulation results, experiment registry and Scenario Lab |
 | `openapi/core/common.yaml` | Shared payload schemas |
 | `openapi/platform/experiment/evaluation.yaml` | Evaluation APIs |
 | `openapi/core/mcp-management.yaml` | Tool and MCP server management |
@@ -55,6 +55,9 @@ Use the [changelog](CHANGELOG.md) to compare versions and the
 each release covers both bundles. Earlier provider-only releases retain
 their original tags, such as [`remote-domain-v1.1.0`](docs/releases/v1.1.0.md).
 
+- [1.3.0](docs/releases/v1.3.0.md) adds [optional Journey Evaluations](platform-api/v1/README.md#optional-journey-evaluation).
+  Use a supporting Platform deployment and SDK to submit observations and
+  read business outcomes. Existing launches can omit `evaluationBinding`.
 - [1.2.6](docs/releases/v1.2.6.md) updates the guides and source packaging
   commands. The APIs and provider protocol are unchanged from 1.2.5.
   Applications using 1.2.5 can keep their existing pins.
@@ -95,9 +98,9 @@ build/platform-api-contract/platform-api.zip      -> platform-api/
 
 ## Local SDK builds
 
-Normal SDK builds use published contracts and require no local contract
-checkout. Java SDK 0.4.5 and Python SDK 0.3.5 use the published `v1.2.3`
-archives. To try a local build, supply an absolute path to the ZIP.
+Normal SDK builds use the published archives pinned by each SDK and require
+no local contract checkout. To try a local build, supply an absolute path
+to each ZIP you want to override.
 
 | Input | Java | Python |
 | --- | --- | --- |

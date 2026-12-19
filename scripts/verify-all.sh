@@ -27,7 +27,7 @@ fi
 "$BOOTSTRAP_PYTHON" -c '
 import sys
 if sys.version_info < (3, 12):
-    raise SystemExit("Remote-domain contract verification requires Python 3.12 or newer")
+    raise SystemExit("Contract verification requires Python 3.12 or newer")
 '
 
 if [ ! -x "$VENV_DIR/bin/python" ]; then
@@ -58,7 +58,7 @@ fi
 
 REMOTE_DOMAIN_VERIFY_BOOTSTRAPPED=true \
 REMOTE_DOMAIN_VERIFY_PYTHON="$VENV_DIR/bin/python" \
-  "$ROOT_DIR/scripts/verify-remote-domain-contract.sh"
+  "$ROOT_DIR/scripts/verify-provider-contract.sh"
 
 "$VENV_DIR/bin/python" "$ROOT_DIR/scripts/verify-platform-api-contract.py"
 "$VENV_DIR/bin/python" "$ROOT_DIR/scripts/verify-contract-packaging.py"

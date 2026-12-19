@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://astraform.ai/schema/remote-domain/profiles/opportunity-worker/profile.v1.json",
-  "title": "Remote Domain Opportunity Worker Conformance Profile v1",
+  "title": "Domain Provider Opportunity Worker Conformance Profile v1",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "toolEffects", "toolProbes"],
