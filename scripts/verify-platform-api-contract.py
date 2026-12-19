@@ -121,6 +121,53 @@ for invalid in (None, "", "Banking", " banking", "banking/retail", "a" * 129, Tr
     if launch_validator.is_valid(launch | {"domainId": invalid}):
         raise SystemExit(f"domainId accepted an invalid classification: {invalid!r}")
 
+# A bound launch pins the whole installed revision while an omitted binding
+# must round-trip through prior clients without an extra property.
+binding = {"scenario": {"id": "exchange", "revision": "1"},
+           "profile": {"id": "policy", "version": "1"},
+           "profileDigest": "sha256:" + "a" * 64, "bindingRef": "installation-1"}
+launch_validator.validate(launch | {"evaluationBinding": binding})
+for invalid in (None, True, {}, binding | {"score": 1}, binding | {"profileDigest": "latest"},
+                binding | {"scenario": {"id": "exchange"}}, binding | {"bindingRef": "../binding"}):
+    if launch_validator.is_valid(launch | {"evaluationBinding": invalid}):
+        raise SystemExit("Journey evaluation binding must be complete, immutable and closed")
+observation_validator = Draft7Validator({"components": experiment["components"],
+                                       "$ref": "#/components/schemas/JourneyObservation"})
+run_id = "12bfaacf-1432-4c76-acbd-000000000001"
+observation = dict(schemaVersion="observation.v1", observationId="obs-1", runId=run_id,
+                   profileDigest=binding["profileDigest"], bindingRef=binding["bindingRef"],
+                   source="records", mapping="records.v1", subjectRef="customer-1", keys={"caseRef": "case-1"},
+                   entityRef="sha256:" + "c" * 64, eventRef="event-1", receiptDigest="sha256:" + "b" * 64,
+                   effective={"atEvent": "event-1"}, observedAt="2026-01-01T01:02:03.123Z",
+                   coverage=dict(scope="entityAtEvent", state="complete", revision="1"),
+                   values={"references": ["1", "2"]})
+observation_validator.validate(observation)
+for revision in ("9", "10", "999999999999999999"):
+    observation_validator.validate(observation | {"coverage": observation["coverage"] | {"revision": revision}})
+for invalid in (None, True, 1, "", "0", "01", "v1", "-1", "1.0", "1\n", "1000000000000000000"):
+    if observation_validator.is_valid(observation | {"coverage": observation["coverage"] | {"revision": invalid}}):
+        raise SystemExit(f"Observation accepted an invalid coverage revision: {invalid!r}")
+
+# The same launch ID must fit the path, submitted facts, receipts and findings.
+run_id_schemas = []
+for route, verb in (("observations", "post"), ("reassess", "post"), ("evaluation", "get")):
+    operation = experiment["paths"]["/api/agent-journeys/{runId}/" + route][verb]
+    run_id_schemas.append(next(p["schema"] for p in operation["parameters"]
+                               if p["in"] == "path" and p["name"] == "runId"))
+for name in ("JourneyObservation", "JourneyObservationReceipt", "JourneyReassessmentReceipt",
+             "JourneyEvaluation", "JourneyFinding"):
+    run_id_schemas.append(experiment["components"]["schemas"][name]["properties"]["runId"])
+for schema in run_id_schemas:
+    run_validator = Draft7Validator({"components": experiment["components"], **schema})
+    run_validator.validate(run_id)
+    for invalid in (None, "run-1", run_id.upper(), run_id.replace("-", ""), run_id + "\n", "z" + run_id[1:]):
+        if run_validator.is_valid(invalid):
+            raise SystemExit(f"Journey evaluation accepted an invalid run ID: {invalid!r}")
+for change in ({"verdict": "pass"}, {"score": 1}, {"keys": {}}, {"keys": {"caseRef": 12}},
+               {"values": {}}, {"effective": {}}, {"entityRef": "order-id"}, {"supersedes": None}, {"schemaVersion": "unknown"}):
+    if observation_validator.is_valid(observation | change):
+        raise SystemExit(f"Invalid source observation field accepted: {next(iter(change))}")
+
 # Exercise run-library query values and additive response compatibility.
 run_query = experiment["paths"]["/api/simulation-runs"]["get"]["parameters"]
 run_formats = FormatChecker()
