@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Experiment Registry API
-  version: 1.2.6
+  version: 1.3.0
   description: Registry and evidence APIs for experiment definitions, runs, artifacts, source snapshots, and calibration.
 servers:
   - url: http://localhost:7457
@@ -14,6 +14,8 @@ tags:
     description: Durable simulation run evidence ledger and export APIs.
   - name: Agent Journeys
     description: Launch an isolated customer journey.
+  - name: Journey Evaluations
+    description: Read pinned business checks and submit authorised source facts.
   - name: Agent Catalog
     description: Authors versioned agent definitions and publishes immutable revisions.
 paths:
@@ -649,6 +651,124 @@ paths:
           description: Request exceeds 262144 wire bytes.
         '503':
           description: Delivery cannot be confirmed. Retry identical input.
+  /api/journey-evaluations/{bindingRef}:
+    get:
+      tags: [Journey Evaluations]
+      operationId: getJourneyEvaluationBinding
+      summary: Check access to an immutable installed evaluation before launch
+      security:
+        - DomainConnectionOperatorAuth: []
+      parameters:
+        - in: path
+          name: bindingRef
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+      responses:
+        '200':
+          description: Authorised projection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvaluationBinding'
+        default:
+          description: Invalid request, access denied, conflicting evidence or service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentJourneyApiError'
+  /api/agent-journeys/{runId}/evaluation:
+    get:
+      tags: [Journey Evaluations]
+      operationId: getJourneyEvaluation
+      summary: Read the authorised saved assessment for this journey
+      description: >-
+        A bound run requires a bearer credential with read and source permissions.
+        An unbound run returns only the run ID and not_configured, without a credential.
+      security:
+        - DomainConnectionOperatorAuth: []
+        - {}
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+      responses:
+        '200':
+          description: Authorised projection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyEvaluation'
+        default:
+          description: Invalid request, access denied, conflicting evidence or service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentJourneyApiError'
+  /api/agent-journeys/{runId}/observations:
+    post:
+      tags: [Journey Evaluations]
+      operationId: submitJourneyObservation
+      summary: Record an authorised source observation for the pinned profile
+      description: Send an immutable source record of at most 16384 UTF-8 JSON bytes.
+      security:
+        - DomainConnectionOperatorAuth: []
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyObservation'
+      responses:
+        '202':
+          description: Accepted for processing. Read the assessment separately.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyObservationReceipt'
+        default:
+          description: Invalid request, access denied, conflicting evidence or service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentJourneyApiError'
+  /api/agent-journeys/{runId}/reassess:
+    post:
+      tags: [Journey Evaluations]
+      operationId: reassessJourney
+      summary: Request assessment of existing evidence using the original binding
+      description: Use a stable request ID and at most 1024 UTF-8 JSON bytes.
+      security:
+        - DomainConnectionOperatorAuth: []
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyReassessmentRequest'
+      responses:
+        '202':
+          description: Accepted for processing. Read the assessment separately.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyReassessmentReceipt'
+        default:
+          description: Invalid request, access denied, conflicting evidence or service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentJourneyApiError'
   /api/agent-journeys:
     post:
       tags:
@@ -662,7 +782,8 @@ paths:
         run status and evidence. Due provider logical boundaries are applied before their
         observations are delivered to the customer. Selecting connectionSelection REGISTERED
         requires a deployment-operator bearer with EXECUTE permission; omission preserves
-        legacy deployment selection and does not require that credential.
+        legacy deployment selection. Selecting an evaluationBinding requires separate
+        bearer permission to use that installed binding and its sources.
       operationId: launchAgentJourney
       security:
         - DomainConnectionOperatorAuth: []
@@ -688,7 +809,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgentJourneyApiError'
         '401':
-          description: Registered selection requires a valid deployment-operator bearer.
+          description: Registered selection and evaluation bindings require an authorised bearer.
           content:
             application/json:
               schema:
@@ -2046,6 +2167,170 @@ components:
         updatedAt:
           type: string
           format: date-time
+    JourneyEvaluationBinding:
+      type: object
+      description: >-
+        Exact immutable selection returned by getJourneyEvaluationBinding.
+        Omit the whole field to run without business checks. An explicit null,
+        partial binding or changed binding on replay is invalid.
+      additionalProperties: false
+      required: [scenario, profile, profileDigest, bindingRef]
+      properties:
+        scenario:
+          type: object
+          additionalProperties: false
+          required: [id, revision]
+          properties:
+            id: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+            revision: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        profile:
+          type: object
+          additionalProperties: false
+          required: [id, version]
+          properties:
+            id: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+            version: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        profileDigest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+        bindingRef: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+    JourneyEvaluationRunId:
+      type: string
+      description: The canonical lowercase UUID returned by the launch.
+      minLength: 36
+      maxLength: 36
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    JourneyObservation:
+      type: object
+      additionalProperties: false
+      description: >-
+        Record from the authorised source at the effective event, scoped to
+        the launch and source mapping. Send only the keys and fields allowed
+        by the mapping. Retry with the same ID and identical content. A correction
+        requires a new ID, the ID it supersedes and a higher coverage revision.
+        Never submit a score.
+      required: [schemaVersion, observationId, runId, profileDigest, bindingRef, source, mapping,
+                 subjectRef, keys, entityRef, eventRef, receiptDigest, effective, observedAt, coverage, values]
+      properties:
+        schemaVersion: {type: string, enum: [observation.v1]}
+        observationId: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        supersedes: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        runId: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+        profileDigest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+        bindingRef: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        source: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        mapping: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        subjectRef: {type: string, minLength: 1}
+        keys:
+          type: object
+          minProperties: 1
+          additionalProperties: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        entityRef: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+        eventRef: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        receiptDigest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+        effective:
+          type: object
+          additionalProperties: false
+          required: [atEvent]
+          properties:
+            atEvent: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        observedAt:
+          type: string
+          description: RFC 3339 UTC timestamp of the source read.
+          pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?Z$'
+        coverage:
+          type: object
+          additionalProperties: false
+          required: [scope, state, revision]
+          properties:
+            scope: {type: string, enum: [entityAtEvent]}
+            state: {type: string, enum: [complete]}
+            revision:
+              type: string
+              description: Positive decimal string without leading zeros. Corrections must increase this value numerically.
+              minLength: 1
+              maxLength: 18
+              pattern: '^[1-9][0-9]{0,17}(?![\s\S])'
+        values:
+          type: object
+          minProperties: 1
+          description: Typed source fields validated against the installed mapping.
+          additionalProperties: true
+    JourneyObservationReceipt:
+      type: object
+      required: [runId, observationId]
+      properties:
+        runId: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+        observationId: {type: string}
+    JourneyReassessmentRequest:
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      properties:
+        requestId: {type: string, format: uuid}
+    JourneyReassessmentReceipt:
+      type: object
+      required: [runId, requestId]
+      properties:
+        runId: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+        requestId: {type: string, format: uuid}
+    JourneyEvaluation:
+      type: object
+      required: [state, runId]
+      description: >-
+        Only a ready assessment contains findings. Other states are not a verdict.
+        A run without a configured binding has no assessed business checks.
+      properties:
+        state: {type: string, enum: [not_configured, updating, unavailable, ready]}
+        runId: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+        evaluationBinding:
+          $ref: '#/components/schemas/JourneyEvaluationBinding'
+        profileDigest: {type: string}
+        assessmentRef: {type: string}
+        revision: {type: integer, format: int64, minimum: 1}
+        coverage: {type: string}
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/JourneyFinding'
+    JourneyFinding:
+      type: object
+      required: [schemaVersion, runId, profileDigest, ruleId, question, required,
+                 opportunityRef, coverage, reason, evidenceRefs]
+      properties:
+        schemaVersion: {type: string, enum: [finding.v1]}
+        runId: {$ref: '#/components/schemas/JourneyEvaluationRunId'}
+        profileDigest: {type: string}
+        ruleId: {type: string}
+        question: {type: string}
+        required: {type: boolean}
+        opportunityRef: {type: string}
+        coverage: {type: string, enum: [assessed, pending, unverified, not_exercised, outside_window, error]}
+        verdict: {type: string, enum: [pass, fail], description: Present only for assessed evidence.}
+        reason: {type: string}
+        evidenceRefs:
+          type: array
+          items: {type: string}
+        comparison:
+          $ref: '#/components/schemas/JourneyComparison'
+    JourneyComparison:
+      type: object
+      required: [state]
+      description: Values from the same evaluation, only when authorised and available.
+      properties:
+        state: {type: string, enum: [available, unavailable]}
+        relation: {type: string, enum: ['==', '<=', '>=']}
+        valueType: {type: string, enum: [turns, minorUnits, labels, epochMillis, integer]}
+        currency: {type: string}
+        scale: {type: integer, minimum: 0}
+        expected:
+          $ref: '#/components/schemas/JourneyComparisonValue'
+        actual:
+          $ref: '#/components/schemas/JourneyComparisonValue'
+    JourneyComparisonValue:
+      description: Exact scalar text or ordered text references. Amounts and times use decimal strings.
+      oneOf:
+        - type: string
+        - type: array
+          items: {type: string}
     AgentJourneyLaunchRequest:
       type: object
       additionalProperties: false
@@ -2065,6 +2350,8 @@ components:
                 required: [participationPolicy]
             - required: [completionPolicy]
       properties:
+        evaluationBinding:
+          $ref: '#/components/schemas/JourneyEvaluationBinding'
         connectionSelection:
           type: string
           enum: [REGISTERED]

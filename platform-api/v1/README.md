@@ -30,6 +30,53 @@ Check which contract version your SDK supports. When building from source,
 verify the published archive against the SHA-256 checksum for the selected
 tag. Use a local ZIP only for development.
 
+## Optional journey evaluation
+
+Contracts 1.3.0 adds Journey Evaluations to the Experiment entry point.
+Use a Platform deployment and SDK that support these operations. Omit
+`evaluationBinding` to launch without these checks. A null or partial
+binding is invalid.
+
+1. With permission to use the installed profile and each source, call
+   `GET /api/journey-evaluations/{bindingRef}`. Compare the whole response with
+   the approved scenario, profile, digest and binding reference before creating
+   any customer records.
+2. Supply that exact object in `evaluationBinding` on `POST /api/agent-journeys`.
+   Keep the same request ID and complete launch body when retrying. The launch
+   response confirms acceptance and retains its existing v2 shape. Use the
+   returned lowercase UUID as `runId` in every evaluation path and observation.
+3. Where a mapping requires a partner record, use a separate authorised reader
+   to submit an `observation.v1` to `POST /api/agent-journeys/{runId}/observations`.
+   Link it to the original event, receipt, subject and entity. Send only mapped
+   fields from that record. The UTF-8 JSON body can be at most 16 KiB.
+   A retry must preserve its ID, timestamp and content.
+   Send `coverage.revision` as a positive decimal string of up to 18 digits
+   without leading zeros. For a correction, choose a new `observationId`, set
+   `supersedes` to the previous ID and increase the revision, e.g. `"9"` to `"10"`.
+4. Read `GET /api/agent-journeys/{runId}/evaluation`. Check `state` before
+   reading findings. A bound run requires read access to the profile and its
+   sources. An unbound run returns only its run ID and `not_configured`.
+   When the state is `ready`, check each finding's `coverage`. Only
+   `assessed` findings carry a `pass` or `fail` verdict. If
+   `comparison.state` is `available`, use `expected`, `relation` and `actual`
+   to explain the result. Amounts in minor units and times in milliseconds
+   are decimal strings.
+5. An authorised operator can request reassessment of the original binding with
+   `POST /api/agent-journeys/{runId}/reassess` and a fresh UUID `requestId`.
+   Keep the UTF-8 JSON body within 1 KiB. Replay that same request ID if
+   the response is lost. Reassessment uses the original binding and saved
+   evidence without running the simulation again.
+
+Both write operations return `202` on acceptance. Read the saved
+assessment separately to see the result.
+
+Use an operator bearer token for each privileged operation. Keep it outside
+customer instructions, business records, profiles and saved request bodies.
+Evaluation errors return `code` and `message`. Check the request for
+`EVALUATION_INVALID` (400), permissions for `EVALUATION_DENIED` (403), and the
+previous record for `EVALUATION_CONFLICT` (409). For `EVALUATION_LIMIT` (413),
+check request size and applicable limits before retrying.
+
 ## Experiment admission errors (1.2.4)
 
 Published contract 1.2.4 defines `ExperimentIngressError` with required string
