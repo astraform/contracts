@@ -31,7 +31,7 @@ jobs:
       - name: Verify public contracts and legacy provider compatibility
         run: scripts/verify-all.sh
 
-      - name: Package remote-domain contract
+      - name: Package domain provider contract
         run: scripts/package-contract.sh
 
       - name: Package platform API contract

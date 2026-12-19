@@ -4,6 +4,28 @@ New [release notes](docs/releases/) group changes under the applicable [Keep a C
 
 Since 1.2.0, the provider and platform API bundles ship together under one contract version. The wire protocol, native profiles, platform application and SDKs have separate versions. Pin your dependencies to a published contract release.
 
+## [1.3.0](docs/releases/v1.3.0.md)
+
+### Added
+
+- Optional `evaluationBinding` on Agent Journey launches to select an
+  installed evaluation profile and keep that selection across retries.
+- [Journey Evaluations](platform-api/v1/README.md#optional-journey-evaluation)
+  operations to retrieve a binding, submit a source observation, read saved
+  findings and request reassessment. Findings include evidence coverage and,
+  when available, expected and actual values.
+
+### Changed
+
+- The provider API descriptions and schema titles now use “domain provider”.
+  Archive names, schema IDs and operation IDs stay the same.
+
+### Compatibility
+
+Existing launches can omit the binding. Journey Evaluations require a
+supporting Platform deployment and client. Provider operations and the
+`remote-domain.v1` protocol are unchanged.
+
 ## [1.2.6](docs/releases/v1.2.6.md)
 
 - Corrected the version and download guidance in both bundled READMEs. The
