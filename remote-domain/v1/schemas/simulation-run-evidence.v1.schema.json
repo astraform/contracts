@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://astraform.ai/schema/remote-domain/v1/simulation-run-evidence.v1.schema.json",
   "title": "Simulation Run Evidence Bundle v1",
-  "description": "Durable run evidence export manifest shared across cohort, Scenario Lab, and remote-domain runs.",
+  "description": "Durable run evidence export manifest for cohorts, Scenario Lab and runs that use a domain provider.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "run", "files", "checksums"],

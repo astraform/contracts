@@ -1,18 +1,18 @@
 openapi: 3.0.3
 info:
-  title: Remote Domain Protocol API
-  version: 1.2.6
+  title: Domain Provider API
+  version: 1.3.0
   description: >
     Versioned HTTP/JSON contract for synchronous out-of-process domain services.
 servers:
   - url: http://localhost:8090
-    description: Example remote domain endpoint
+    description: Example domain provider endpoint
 paths:
   /api/remote-domain/v1/manifest:
     get:
       tags:
         - RemoteDomainProtocol
-      summary: Fetch remote domain manifest and capability declaration
+      summary: Fetch the domain provider manifest and declared capabilities
       operationId: getRemoteDomainManifest
       responses:
         '200':
@@ -141,7 +141,7 @@ paths:
     post:
       tags:
         - RemoteDomainProtocol
-      summary: Let the remote domain evaluate and execute domain-owned work for a simulated time window
+      summary: Evaluate and execute provider work for a simulated time window
       operationId: executeRemoteDomainSystemWorkWindow
       requestBody:
         required: true
@@ -198,7 +198,7 @@ paths:
       description: >
         Executes a domain-owned intervention against the supplied agent state. The host
         owns authorization, target selection, fan-out, audit, and evidence persistence.
-        The remote domain owns the available action catalog, validation, state effects,
+        The domain provider owns the available action catalog, validation, state effects,
         evidence events, and business interpretation.
       requestBody:
         required: true
@@ -492,13 +492,13 @@ components:
               type: boolean
               default: false
               description: >
-                Whether the host may pass shared `initialAccounts` persona input to this remote domain.
-                Domains should set this only when they intentionally support the platform account-seeding shape.
+                Whether the host may pass shared `initialAccounts` persona input to this provider.
+                Providers should enable this only when they support the platform account format.
             supportsScheduledWork:
               type: boolean
               default: false
               description: >
-                Whether this remote domain declares generic scheduled-work kinds for the shared creator/runtime summary.
+                Whether the provider declares generic scheduled-work kinds for the shared creator/runtime summary.
             scheduledWorkKinds:
               type: array
               description: >
@@ -510,23 +510,23 @@ components:
               type: boolean
               default: false
               description: >
-                Whether this remote domain can evaluate and execute domain-owned business/system work
+                Whether the provider can evaluate and execute business or system work
                 over a bounded simulated time window. This is for institution-side rules such as
                 interest accrual, statement close, fees, SLA expiry, or policy refresh. It is not a
                 customer-agent scheduled-work queue.
             domainSystemWorkKinds:
               type: array
               description: >
-                Optional domain-owned business/system work metadata. These work kinds are evaluated
-                by the remote domain from a simulated time window rather than precomputed by the host
-                as customer/persona scheduled work.
+                Optional metadata for provider work. The provider evaluates these work kinds
+                during a simulated time window. The host does not precompute them as
+                scheduled customer actions.
               items:
                 $ref: '#/components/schemas/RemoteDomainScheduledWorkKind'
             supportsControlActions:
               type: boolean
               default: false
               description: >
-                Whether this remote domain exposes operator-triggered control actions for live
+                Whether the provider exposes operator-triggered control actions for live
                 simulation runs. The host must authorize and fan out these actions; the domain
                 validates and applies the supplied action to domain state.
             controlActions:
@@ -539,7 +539,7 @@ components:
             tools:
               type: array
               description: >
-                Optional persona-mountable tool declarations implemented by this remote domain.
+                Optional tools that the provider makes available to customer personas.
                 The host sends tool calls through execute-work as TOOL_CALL work items.
               items:
                 $ref: '#/components/schemas/RemoteDomainToolDescriptor'
@@ -548,7 +548,7 @@ components:
           description: >
             Optional creator-only UI metadata. This lets the shared dashboard choose a
             platform-owned renderer and write the result into domainConfig.
-            It does not permit remote domains to provide executable UI bundles.
+            Providers cannot supply executable UI bundles.
 
     RemoteDomainScheduledWorkKind:
       type: object
@@ -1392,7 +1392,7 @@ components:
             $ref: '#/components/schemas/RemoteDomainGenericObject'
         checkpointRefs:
           type: array
-          description: Optional artifact/checkpoint references generated by the remote domain.
+          description: Optional references to artifacts or checkpoints generated by the provider.
           items:
             $ref: '#/components/schemas/RemoteDomainGenericObject'
         nextDueHints:
